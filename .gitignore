@@ -8,6 +8,9 @@ node_modules/
 
 # --- build outputs ---
 dist/
+# CI 专用 staging（Issue #2）：linux 腿把 runner 的 node 复制到此供 AppImage resources
+# 映射，绝不入库。
+apps/tauri/src-tauri/resources/
 # build/ 整体 ignore 曾把 electron-builder buildResources 的品牌图标吞掉（CI 静默回退
 # 默认 Electron 图标，2026-10-24 真机教训）——白名单制：目录仍整体忽略，仅放行 icon.ico。
 build/

@@ -532,13 +532,29 @@ jobs:
       - name: Embed build version (meta.version → embedded surfaces)
         shell: bash
         run: node scripts/sync-version.mjs --set "$ATTIC_VERSION"
-      - name: Tauri build (deb + appimage)
+      # Issue #2 裁决（2026-11-28）：deb 走 Depends nodejs 依赖链不捆绑；AppImage 自包含
+      # 契约 = 捆绑随行 node（runner 的 node22 ELF，ubuntu-22.04 glibc 面向 Debian 13 前向兼容；
+      # 同 Windows 腿复制 runner node.exe 的口径）。lib.rs 三查解析：exe 旁 → 资源 sidecar/node → PATH。
+      - name: Stage portable node for AppImage
+        shell: bash
+        run: |
+          mkdir -p apps/tauri/src-tauri/resources
+          cp "$(command -v node)" apps/tauri/src-tauri/resources/node
+          apps/tauri/src-tauri/resources/node --version
+      # 拆两趟：deb 用缺省 conf（resources 无 node）；appimage 用 config 覆写把 node 塞进资源目录。
+      - name: Tauri build (deb + appimage, bundled node in appimage only)
         if: env.TAURI_SIGNING_PRIVATE_KEY != ''
-        run: pnpm --filter @attic/tauri exec tauri build --bundles deb,appimage
+        shell: bash
+        run: |
+          pnpm --filter @attic/tauri exec tauri build --bundles deb
+          pnpm --filter @attic/tauri exec tauri build --bundles appimage --config '{"bundle":{"resources":{"../sidecar/dist/server.cjs":"sidecar/server.cjs","resources/node":"sidecar/node"}}}'
       # 测试形态（无 Secrets）：同 mac 腿，关掉 updater 产物防无钥炸
       - name: Tauri build (deb + appimage, no updater artifacts)
         if: env.TAURI_SIGNING_PRIVATE_KEY == ''
-        run: pnpm --filter @attic/tauri exec tauri build --bundles deb,appimage --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        shell: bash
+        run: |
+          pnpm --filter @attic/tauri exec tauri build --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          pnpm --filter @attic/tauri exec tauri build --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false,"resources":{"../sidecar/dist/server.cjs":"sidecar/server.cjs","resources/node":"sidecar/node"}}}'
       # bundler 产物名随 productName（含空格），统一归到 attic 范式（同 mac 腿注记）
       - name: Normalize artifact names (attic)
         shell: bash
@@ -549,6 +565,25 @@ jobs:
           for f in deb/*.deb; do mv "$f" "deb/attic-tauri-linux-x64-${ver}.deb"; done
           for f in appimage/*.AppImage; do mv "$f" "appimage/attic-tauri-linux-x64-${ver}.AppImage"; done
           for f in appimage/*.AppImage.sig; do mv "$f" "appimage/attic-tauri-linux-x64-${ver}.AppImage.sig"; done
+      # 构件冒烟（Issue #2 元根因：AppImage 腿过去只生产不检验）：解包断言随行 node 与
+      # server.cjs 在场、node 可执行且 ≥20；deb 断言 Depends 声明。全静态，不需 FUSE/显示栈。
+      - name: Smoke artifacts (appimage node + deb depends)
+        shell: bash
+        run: |
+          set -e
+          cd apps/tauri/src-tauri/target/release/bundle
+          chmod +x appimage/*.AppImage
+          "./appimage/attic-tauri-linux-x64-${ATTIC_VERSION}.AppImage" --appimage-extract > /dev/null
+          res="squashfs-root/usr/lib/Attic Corner Launcher/sidecar"
+          test -f "$res/server.cjs"        || { echo "FAIL: appimage missing sidecar/server.cjs"; exit 1; }
+          test -x "$res/node"              || { echo "FAIL: appimage missing bundled sidecar/node"; exit 1; }
+          ver="$("$res/node" --version)"
+          case "$ver" in v1[0-9].*) echo "FAIL: bundled node too old: $ver"; exit 1;; esac
+          echo "appimage OK: bundled node $ver"
+          debf="deb/attic-tauri-linux-x64-${ATTIC_VERSION}.deb"
+          dpkg-deb -f "$debf" Depends | grep -q 'nodejs' || { echo "FAIL: deb lacks nodejs Depends"; exit 1; }
+          dpkg-deb -f "$debf" Depends | grep -q 'nodejs (>= 20)' || { echo "FAIL: deb nodejs dep unversioned"; exit 1; }
+          echo "deb OK: $(dpkg-deb -f "$debf" Depends)"
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

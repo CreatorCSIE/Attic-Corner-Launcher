@@ -175,11 +175,22 @@ fn resolve_sidecar_launch(app: &AppHandle) -> Result<(PathBuf, PathBuf), String>
                 .ok()
                 .and_then(|p| p.parent().map(|d| d.to_path_buf()))
                 .unwrap_or_default();
-            let companion = exe_dir.join("node.exe");
+            // 随行 node 三查（Issue #2 裁决 2026-11-28）：exe 旁 companion（win=node.exe /
+            // unix=node，Inno/portable 腿放位）→ 资源目录 sidecar/node（AppImage 捆绑腿，
+            // 自包含格式零系统假设）→ PATH 兜底（deb 腿走 Depends nodejs、开发机常态）。
+            let companion = exe_dir.join(if cfg!(windows) { "node.exe" } else { "node" });
             if companion.exists() {
                 companion
+            } else if let Some(bundled) = app
+                .path()
+                .resolve("sidecar/node", tauri::path::BaseDirectory::Resource)
+                .ok()
+                .map(strip_verbatim)
+                .filter(|p| p.is_file())
+            {
+                bundled
             } else {
-                PathBuf::from("node") // PATH 兜底（开发机常态）
+                PathBuf::from("node")
             }
         });
     // 候选：开发态优先仓内 dist（`sidecar build` 新鲜产物），安装态优先资源目录。
@@ -305,7 +316,15 @@ impl Sidecar {
         hide_console(&mut cmd);
         let mut child = cmd
             .spawn()
-            .map_err(|e| format!("spawn {} {}: {e}", node.display(), entry.display()))?;
+            .map_err(|e| {
+                // PATH 兜底名找不到时裸 ENOENT 不自解释（Issue #2 现场）：补指路句。
+                let hint = if node == PathBuf::from("node") {
+                    " — 未找到 Node.js（>=20）：deb 请装 nodejs，或设 ATTIC_SIDECAR_NODE 指到现成二进制"
+                } else {
+                    ""
+                };
+                format!("spawn {} {}: {e}{hint}", node.display(), entry.display())
+            })?;
         let stdin = child.stdin.take().ok_or("no stdin")?;
         let stdout = child.stdout.take().ok_or("no stdout")?;
         let pending: Arc<Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>> =

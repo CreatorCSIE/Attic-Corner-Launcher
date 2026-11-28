@@ -48,6 +48,13 @@
         "silent": true
       },
       "minimumWebview2Version": "110.0.1531.0"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "nodejs (>= 20)"
+        ]
+      }
     }
   },
   "plugins": {

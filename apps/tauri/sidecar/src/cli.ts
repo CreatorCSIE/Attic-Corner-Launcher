@@ -65,6 +65,8 @@ function usage(message?: string): never {
     [
       '用法：',
       '  attic-cli instances',
+      '  attic-cli versions [--era <年代>]        （betacraft 版本清单：id/era/protocol/日期/已装）',
+      '  attic-cli mods                           （betacraft mod 仓库：分类分组，fullName=版本 id）',
       '  attic-cli launch <实例名> [--account <id>] [--java <路径>] [--jvm-arg <参数>]… [--dry-run]',
       '  attic-cli launch --version <版本id> [--account <id>] [--dry-run]   （缺省实例）',
       '',
@@ -87,6 +89,40 @@ async function cmdInstances(): Promise<void> {
   }
   for (const view of list) {
     console.log(`${view.name}\t${view.version || '（未设版本）'}${view.gameDir ? `\t${view.gameDir}` : ''}`);
+  }
+}
+
+/** 年代过滤（--era）：不传 = 全带；非法值 = 空结果可见，不猜。 */
+async function cmdVersions(flags: Map<string, string | boolean>): Promise<void> {
+  const era = typeof flags.get('era') === 'string' ? (flags.get('era') as string) : undefined;
+  const refs = await runtime.listVersions();
+  const rows = era ? refs.filter((ref) => ref.era === era) : refs;
+  if (rows.length === 0) {
+    console.log(era ? `（清单无 era=${era} 的条目）` : '（版本清单不可得：无缓存且网络失败）');
+    return;
+  }
+  for (const ref of rows) {
+    const date = ref.releaseDate !== undefined ? new Date(ref.releaseDate).toISOString().slice(0, 10) : '';
+    console.log(
+      `${ref.id}\t${ref.era ?? ''}\t${ref.protocol ?? ''}\t${date}\t${ref.installed ? '已装' : ''}${
+        ref.custom ? '\t自定义' : ''
+      }`,
+    );
+  }
+}
+
+/** mod 仓库（BC 单源，每次现拉）：分类分组，fullName = 版本 id 形态，供钉版/基座取证。 */
+async function cmdMods(): Promise<void> {
+  const categories = await runtime.listMods();
+  if (categories.length === 0) {
+    console.log('（mod 仓库为空或不可得）');
+    return;
+  }
+  for (const cat of categories) {
+    console.log(`## ${cat.name}`);
+    for (const mod of cat.mods) {
+      console.log(`${mod.fullName}\t${mod.version}\t${mod.installed ? '已装' : ''}`);
+    }
   }
 }
 
@@ -171,6 +207,12 @@ async function main(): Promise<void> {
   switch (command) {
     case 'instances':
       await cmdInstances();
+      break;
+    case 'versions':
+      await cmdVersions(parsed.flags);
+      break;
+    case 'mods':
+      await cmdMods();
       break;
     case 'launch':
       await cmdLaunch(parsed);

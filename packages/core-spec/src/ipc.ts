@@ -504,6 +504,14 @@ export interface LaunchRequest {
    * **不写实例档案**、本次启动后不留痕（visualizer 同款一次性语义）。非法格式 = 忽略不拦启动。
    */
   server?: string;
+  /**
+   * 一次性启动方法覆盖（attic-cli `--launch-method`，高仿/克隆件取证面）：旁路官方清单
+   * 拉取与 jar 探测合成链，直接按给定 launch-method 合成元数据（custom=true 形制、不落
+   * `.info` 文件）。**不写实例档案**、本次启动后不留痕（visualizer 同款一次性语义）；
+   * 信任语义 = 投放件即真件（合成 JSON 无 jar.url/sha1 → 零下载零覆盖，本地 jar 原样进
+   * classpath）。要求 `versions/<id>.jar` 已在位，缺失 = 显式报错不补下载。UI 面不发此字段。
+   */
+  launchMethod?: string;
 }
 
 /** preload/桥面：渲染进程看到的全部能力面。 */

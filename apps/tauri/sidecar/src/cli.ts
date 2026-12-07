@@ -69,6 +69,11 @@ function usage(message?: string): never {
       '  attic-cli mods                           （betacraft mod 仓库：分类分组，fullName=版本 id）',
       '  attic-cli launch <实例名> [--account <id>] [--java <路径>] [--jvm-arg <参数>]… [--dry-run]',
       '  attic-cli launch --version <版本id> [--account <id>] [--dry-run]   （缺省实例）',
+      '  attic-cli launch --version <id> --launch-method <方法> [--dry-run]  （高仿/克隆件临时启动）',
+      '',
+      '  --launch-method：一次性启动方法覆盖（indev/classic/preclassic 等 .info 键值）——旁路官方',
+      '             清单与 jar 探测合成链，零网络零落盘不写实例档案；要求 versions/<id>.jar 已在位',
+      '             （不补下载）；信任语义 = 投放件即真件（无 sha1 校验、无覆盖下载）。',
       '',
       '  --jvm-arg 可重复：按序追加到最终 jvmArgs 末尾（legacyfix javaagent 之后），',
       '             与库层 extraJvmArgs 同语义——第三方 agent 须注册在修复层之后的顺序要求由它满足。',
@@ -154,11 +159,13 @@ async function cmdLaunch(parsed: Parsed): Promise<void> {
     instanceId = view.name;
   }
   const javaFlag = typeof flags.get('java') === 'string' ? (flags.get('java') as string) : undefined;
+  const methodFlag = typeof flags.get('launch-method') === 'string' ? (flags.get('launch-method') as string) : undefined;
   const request: LaunchRequest = {
     versionId,
     ...(instanceId ? { instanceId } : {}),
     ...(accountFlag ? { accountId: accountFlag } : {}),
     ...(javaFlag ? { javaPath: javaFlag } : {}),
+    ...(methodFlag ? { launchMethod: methodFlag } : {}),
     ...(jvmArgs.length > 0 ? { extraJvmArgs: jvmArgs } : {}),
   };
 

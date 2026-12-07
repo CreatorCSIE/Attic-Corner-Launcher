@@ -630,6 +630,22 @@ export class AtticRuntime {
   }
 
   /**
+   * 一次性 launch-method 合成元数据（LaunchRequest.launchMethod，attic-cli --launch-method）：
+   * 高仿/克隆件取证面——tryCustomVersionJson 同形制，但方法从参数来非探测来（探测选错/全不中
+   * 的逃生门），零网络零落盘零档案回写。信任语义 = 投放件即真件：合成 JSON 无 jar.url/sha1
+   * → 下载段天然跳过（L709 判据），本地 jar 原样进 classpath；jar 缺失 = 显式报错（Error 7
+   * 同纪律，不静默补下载）。下游 depends/libraries/agentMount/resolveIndevMainClass 全复用。
+   */
+  private tempLaunchJson(versionId: string, method: string): VersionJson {
+    const m = method.trim();
+    if (!m) throw new Error('launchMethod 为空：--launch-method 需要显式启动方法值');
+    if (!fs.existsSync(clientJarFile(this.root, versionId))) {
+      throw new Error(`临时启动要求投放件已在位：versions/${versionId}.jar 缺失（--launch-method 不触发下载）`);
+    }
+    return this.withAgentMounts(infoToVersionJson(versionId, { 'launch-method': m, custom: 'true' }));
+  }
+
+  /**
    * indev 混代归位（早期 indev jar 无 Minecraft.main → "找不到主类"）：
    * launch-method=indev 覆盖 2.0-preview→1.5.2，按本地 jar 探测——仅 MinecraftApplet 形态
    * 改走 legacyfix AppletLauncher 容器（候选表首项即 net.minecraft.client.MinecraftApplet，
@@ -662,7 +678,9 @@ export class AtticRuntime {
   }
 
   async dryRunLaunch(request: LaunchRequest): Promise<LaunchConfig> {
-    const json = this.resolveIndevMainClass(await this.getVersionJson(request.versionId));
+    const json = this.resolveIndevMainClass(
+      request.launchMethod ? this.tempLaunchJson(request.versionId, request.launchMethod) : await this.getVersionJson(request.versionId),
+    );
     const context = await this.buildContext(request);
     context.appletClass = this.resolvePreclassicAppletClass(json);
     return assembleLaunchConfig(json, context, {
@@ -686,13 +704,16 @@ export class AtticRuntime {
       // v1 语义（InstanceSettings.java L556）：选中版本写回实例属性——同实例切版本 gameDir 不变、存档共享。
       // 建档+回写必须落在 launch 的**首个 await 之前的同步段**：UI 在发起 launch IPC 后立即重拉
       // 实例清单，Electron IPC 消息 FIFO 保证本同步段先于清单 IPC 执行，新实例点击即得见。
-      this.persistInstanceVersion(request);
+      // launchMethod 一次性覆盖（高仿件取证）= 跳过回写：清单外 id 进档案会污染实例版本字段（visualizer 同纪律）。
+      if (!request.launchMethod) this.persistInstanceVersion(request);
       // 设置页开关的消费点（properties 三态：缺键=缺省开/关按各键注释）
       const settings = loadSettings(this.root);
       // 实例「强制更新」（v1 Launcher.forceUpdate 语义，Attic 实例化）：旁路 jar/库/资产的
       // 「已存在即复用」检查重下。.info 的 custom 豁免不动（v1 同义：用户所有的配置不被覆盖）。
       const forceUpdate = this.resolveInstance(request.instanceId ?? DEFAULT_INSTANCE_NAME).forceUpdate === true;
-      let json = await this.refreshVersionInfo(request.versionId);
+      let json = request.launchMethod
+        ? this.tempLaunchJson(request.versionId, request.launchMethod)
+        : await this.refreshVersionInfo(request.versionId);
       // mod 判型（`.info` base-version 键，v1 readyVersion 语义）：libraries/jar/资产口径全部
       // 跟随基座——mod `.info` 只有 url/sha1/base-version，没有可独立启动的元数据。
       const baseId = isModVersionJson(json);

@@ -225,9 +225,10 @@ export interface InstanceView {
    */
   l10n?: boolean;
   /**
-   * 本地化语言代码（Attic 扩展键，原样存；v1 无对应物）。l10n 挂载 args 的 lang 值来源
-   * （拼装为 `lang=<代码>,mode=zh`）；合法集 `[A-Za-z0-9_-]{2,16}`，缺键/非法 = 宿主回落 zh_CN
-   * （繁体 zh_TW；上游词典面 zh_CN/zh_TW，扩展码同形合法）。判定归拼装器（launch.ts）。
+   * 本地化语言代码 = **手动覆盖**（Attic 扩展键，原样存；v1 无对应物）。l10n 挂载 args 的 lang 值；
+   * 留空/缺键 = 宿主按界面语言映射（zh-CN→zh_CN、zh-TW→zh_TW；**English 门控 = 不挂载 l10n**，
+   * 永不塞 zh，runtime.l10nLangFromSettings + launch.ts）。显式值合法集 `[A-Za-z0-9_-]{2,16}`，
+   * 非法 = 拼装器回落 zh_CN 带诊断（显式意图不门控）；上游词典面 zh_CN/zh_TW，扩展码同形合法。
    */
   l10nLang?: string;
   /**
@@ -274,7 +275,8 @@ export function parseServerAddress(raw: string): { host: string; port?: number }
  */
 export interface AddonDef {
   id: string;
-  /** legacyfix JVM 属性名（不含 `-Dlf.` 前缀）；jar 形态（addonAsset）项为空串。 */
+  /** legacyfix JVM 属性名（不含 `-Dlf.` 前缀）；纯 jar 形态（addonAsset）项为空串，
+   * addonAsset+prop 并注 = 双通道 opt-in（如 skin64：路径 + `-Dlf.<prop>=true`）。 */
   prop: string;
   mode: 'enable' | 'disable';
   uiSection?: 'basic' | 'addons' | 'launchmenu';
@@ -313,6 +315,11 @@ export const INSTANCE_ADDONS: AddonDef[] = [
   // addon 在该路径静默 no-op；仅非 DeAWT（-Dlf.deawt.disable=true / 原生 LWJGL）有效，
   // DeAWT 主路径全屏归启动器侧职责（挂账）
   { id: 'fullscreen', prop: '', mode: 'enable', addonAsset: 'legacyfix-addon-fullscreen' },
+  // 64x64 皮肤 addon（fork legacyfix-attic 26.12-attic.1 起随 release 挂）：opt-in 双通道 =
+  // jar 路径汇入 -Dlf.addons= + `-Dlf.skin64=true`（源码 Agent.getBooleanSetting("lf.skin64", false)）；
+  // 教 classic/indev/infdev 客户端原生渲染 64x64 皮肤，结构解析六角色、歧义惰性回落代理链。
+  // 缺省关（mode=enable，不勾零注入）；版本带 = legacyfix javaagent 段（区间过滤同源）。
+  { id: 'skin64', prop: 'skin64', mode: 'enable', addonAsset: 'legacyfix-addon-skin64' },
   { id: 'game-mode-switch', prop: '', mode: 'enable', addonAsset: 'legacyfix-addon-gamemodeswitch' },
   { id: 'quit-game', prop: '', mode: 'enable', addonAsset: 'legacyfix-addon-quitgame' },
   // 启动页「≡」菜单动作项（探测到类才可点击；点击 = LaunchRequest.visualizer 一次性注入，

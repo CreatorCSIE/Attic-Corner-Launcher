@@ -63,9 +63,10 @@ export interface LaunchContext {
    */
   l10n?: boolean;
   /**
-   * 本地化语言代码（实例档案 `l10nLang` 键，手写输入；上游词典面 zh_CN/zh_TW，扩展码同形合法）。
-   * 合法集 `[A-Za-z0-9_-]{2,16}`；缺省/非法回落 `zh_CN`（非法带诊断）。拼装为 l10n 挂载 args
-   * = `lang=<代码>,mode=zh`（mode=zh = 翻译腿启用，release 说明契约）。
+   * 本地化语言代码 = **手动覆盖值**（实例档案 `l10nLang` 键）> 宿主界面语言映射注入
+   * （zh-CN→zh_CN、zh-TW→zh_TW、English 门控 = 缺席，runtime.l10nLangFromSettings）。
+   * **两者皆缺席 = 门控不挂载 l10n**（带诊断）；手填非法值 = 回落 `zh_CN`（带诊断，显式意图不门控）。
+   * 合法集 `[A-Za-z0-9_-]{2,16}`。拼装为 l10n 挂载 args = `lang=<代码>,mode=zh`（mode=zh = 翻译腿启用，release 说明契约）。
    */
   l10nLang?: string;
   /** 实例勾选的 addon id 集（宿主从档案透传）；按目录映射注入 -Dlf.* 开关。
@@ -210,17 +211,24 @@ export function assembleLaunchConfig(
   if (context.windowFix === false) {
     mounts = mounts.filter((mount) => mount.quirk !== INFDEV_WINDOWFIX_QUIRK);
   }
-  // l10n 同型三态：关 = 只滤 l10n 条目；开（缺省）= 注入 args 通道（lang=<代码>,mode=zh）。
-  // 语言合法性判定在此（手写输入面），档案读写与下载链不感知取值形态。
+  // l10n 三态：关 = 只滤 l10n 条目；开 = 注入 args 通道（lang=<代码>,mode=zh）。
+  // 语言解析 = 手动覆盖值 > 宿主界面语言映射；**两者皆缺席 = 门控不挂载**（用户拍板 2026-12-10：
+  // en 界面 + 显式开也不塞 zh——上游无 en 词典，宁可挂空也不强推中文；手动框填码恢复挂载）。
+  // 手填非法值不触发门控（显式意图）= 回落 zh_CN。合法性判定在此，档案读写与下载链不感知取值形态。
   if (context.l10n === false) {
     mounts = mounts.filter((mount) => mount.quirk !== L10N_QUIRK);
   } else if (mounts.some((mount) => mount.quirk === L10N_QUIRK)) {
     const raw = context.l10nLang?.trim() ?? '';
-    const lang = /^[A-Za-z0-9_-]{2,16}$/.test(raw) ? raw : L10N_DEFAULT_LANG;
-    if (raw !== '' && lang === L10N_DEFAULT_LANG && raw !== L10N_DEFAULT_LANG) {
-      opts.onDiagnostic?.(`l10n 语言代码非法（${JSON.stringify(raw)}），回落 ${L10N_DEFAULT_LANG}`);
+    if (raw === '') {
+      mounts = mounts.filter((mount) => mount.quirk !== L10N_QUIRK);
+      opts.onDiagnostic?.('l10n 已开但语言代码缺席（界面语言非中文且未手动覆盖）= 门控不挂载');
+    } else {
+      const lang = /^[A-Za-z0-9_-]{2,16}$/.test(raw) ? raw : L10N_DEFAULT_LANG;
+      if (lang === L10N_DEFAULT_LANG && raw !== L10N_DEFAULT_LANG) {
+        opts.onDiagnostic?.(`l10n 语言代码非法（${JSON.stringify(raw)}），回落 ${L10N_DEFAULT_LANG}`);
+      }
+      mounts = mounts.map((mount) => (mount.quirk === L10N_QUIRK ? { ...mount, args: `lang=${lang},mode=zh` } : mount));
     }
-    mounts = mounts.map((mount) => (mount.quirk === L10N_QUIRK ? { ...mount, args: `lang=${lang},mode=zh` } : mount));
   }
 
   // ---------- jvmArgs 固定组（顺序即契约） ----------
@@ -240,12 +248,18 @@ export function assembleLaunchConfig(
   }
   // 实例 addons → legacyfix 开关（目录 INSTANCE_ADDONS）：enable 勾选注入 / disable 取消注入。
   // addons=undefined（老档案无键）零注入 = legacyfix 自身缺省行为，不擅自改写。
-  // addonAsset 项走 jar 形态通道（下方 -Dlf.addons=），不吃属性开关。
+  // addonAsset 项走 jar 形态通道（下方 -Dlf.addons=）；其 prop 非空时**额外**注入属性（双通道，
+  // 如 skin64 = jar 路径 + `-Dlf.skin64=true`，源码 Agent.getBooleanSetting("lf.skin64", false) opt-in）。
   if (context.addons) {
     for (const def of INSTANCE_ADDONS) {
-      if (def.addonAsset) continue;
       const on = context.addons.includes(def.id);
-      if ((def.mode === 'enable') === on) jvmArgs.push(`-Dlf.${def.prop}`);
+      if ((def.mode === 'enable') !== on) continue;
+      if (def.addonAsset) {
+        // jar 形态带 prop = jar 路径与属性并注（装配面互斥假设缺口，见 plan.md skin64 账）
+        if (def.prop && on) jvmArgs.push(`-Dlf.${def.prop}=true`);
+        continue;
+      }
+      jvmArgs.push(`-Dlf.${def.prop}`);
     }
     // jar 形态 addon（fork AddonLoader）：勾选集 → `-Dlf.addons=<逗号分隔绝对路径>` 单条注入。
     // 路径 = launcher/addons/<构件基名>-<agent 钉版>.jar（版本唯一事实源 = agentMount 文件名，

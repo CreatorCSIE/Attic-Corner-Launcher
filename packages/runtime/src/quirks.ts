@@ -7,12 +7,15 @@
  * `<root>/legacyfix/legacyfix-<版本>.jar`（数据供给面从 fork GitHub Release 下载，path 相对数据根）。
  * 文件名钉版 = 显式升级通道：旧版构件名不同 → `ensureLegacyfix` 的「存在即复用」自然失配
  * 重下新版；且与 Release asset 名精确同名，命中构件匹配主支（非 legacyfix* 前缀兜底）。
- * 钉版 `26.11-attic.10` = fork（CreatorCSIE/legacyfix-attic）构件要点：基 = 上游 26.11
+ * 钉版 `26.12-attic.1`（2026-12-10 换代，同 release 挂 fullscreen/gamemodeswitch/quitgame/
+ * **skin64** 四枚 addon jar）= fork（CreatorCSIE/legacyfix-attic）构件要点：基 = 上游 26.12
  * （c0.0.15a 非 5565 端口补丁/DemoPatch/Infdev visualizer 重实现全在），attic 增量 =
  * DeAwt setLocation 源码化（启动器层二进制补丁退役）、AddonLoader + `-Dlf.addons=` 外部
  * addon 机制（同 release 挂 `legacyfix-addon-{fullscreen,gamemodeswitch,quitgame}-<版本>.jar`）、
  * c0.24 s3 死链 patch、addon 生命周期两趟修复（pre 趟不再清空 loaded，postAppletInit 型
  * addon 如 gamemodeswitch 自此真正执行——26.10-attic.6 实机证伪的缺陷）。
+ * 历史钉版 `26.11-attic.10`（基 = 上游 26.11）各增量见下方分段注记（attic.2→attic.10），
+ * 26.12-attic.1 = 基换代 + skin64 addon，增量语义延续。
  * attic.2→attic.6 = fullscreen addon 修复迭代（attic.4 退化：仅 `-Dlf.deawt.disable=true`
  * 下有效 = addon×DeAWT 冲突）。
  * attic.7/8（2026-11-07 紧急钉两连）= F1 退役后实机回归的修复：① **proxy 兜底**——legacy
@@ -47,8 +50,10 @@
  * 1.0 正式版起不在面内）。形态 = **双构件**（B 方案）：agent jar manifest `Boot-Class-Path:
  * asm-9.7.jar` 按同目录解析 → `localization/l10n-agent-<版本>.jar` + `localization/asm-9.7.jar`
  * 并排落位（ensureL10nAgent 钉版指纹表双件校验，禁入 bin 库池）。agent 参数走 AgentMount.args
- * 通道：`lang=<代码>,mode=zh`（mode=zh = 翻译腿启用；语言代码 = 实例档案 l10nLang 键，
- * 手写输入，合法集 [A-Za-z0-9_-]{2,16}，缺省/非法回落 zh_CN，繁体 zh_TW）。
+ * 通道：`lang=<代码>,mode=zh`（mode=zh = 翻译腿启用；语言代码 = 实例档案 l10nLang 手动覆盖键 >
+ * 界面语言映射 l10nLangFromSettings（zh-CN→zh_CN、zh-TW/HK/Hant→zh_TW）；**English 门控 = 不挂载**
+ * ——用户裁决 2026-12-10：en 界面 + 显式开也不塞 zh，手填代码强制覆盖才挂；手填非法值回落
+ * zh_CN 带诊断；合法集 [A-Za-z0-9_-]{2,16}，繁体 zh_TW）。
  * 开关 = 实例档案 l10n 键三态（缺键 = 语言挂钩缺省：界面语言 zh* 开 / en 关，宿主
  * defaultL10nEnabled 解析 settings.language；显式 false = 逃生门，windowFix 同型分档）。
  */
@@ -69,21 +74,21 @@ export const L10N_QUIRK = 'l10n';
 export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
   {
     form: 'javaagent',
-    path: 'legacyfix/legacyfix-26.11-attic.10.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
     appliesFrom: 'c0.0.13a',
     appliesTo: '1.3.2',
     quirk: 'legacyfix',
   },
   {
     form: 'coremod',
-    path: 'legacyfix/legacyfix-26.11-attic.10.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
     appliesFrom: '1.4-pre',
     appliesTo: '1.4.7',
     quirk: 'legacyfix',
   },
   {
     form: 'mod',
-    path: 'legacyfix/legacyfix-26.11-attic.10.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
     appliesFrom: '1.5',
     appliesTo: '1.5.2',
     quirk: 'legacyfix',

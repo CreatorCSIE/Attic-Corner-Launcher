@@ -199,7 +199,7 @@ export {
   type MsXblResult,
   type SleepFn,
 } from './microsoftAuth';
-export { AtticRuntime, maskSecrets, defaultL10nEnabled, type AtticRuntimeOptions } from './runtime';
+export { AtticRuntime, maskSecrets, defaultL10nEnabled, l10nLangFromSettings, type AtticRuntimeOptions } from './runtime';
 export { compareSemver, checkLatestRelease, type UpdateCheckDeps } from './updateCheck';
 export { applyUpdate, pickUpdateAsset, type UpdateApplyDeps } from './updateApply';
 export { shouldPromptUpdate } from './updatePolicy';

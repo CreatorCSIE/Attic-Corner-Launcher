@@ -412,7 +412,7 @@ test('agentMount.args：显式参数直传 =<args>（L10n lang=<代码> 形态�
   assert.ok(!passive.jvmArgs.some((a) => a.startsWith('-javaagent:')));
 });
 
-test('l10n：缺省开 = 尾注入 lang=zh_CN,mode=zh；手写代码直传；非法回落+诊断；关 = 只滤 l10n；Applet classpath 不带上', () => {
+test('l10n：有码 = 尾注入 lang=<代码>,mode=zh；手写代码直传；非法回落+诊断；缺席 = 门控不挂载+诊断；关 = 只滤 l10n；Applet classpath 不带上', () => {
   const versionJson = {
     id: 'b1.7.3',
     mainClass: 'net.minecraft.client.Minecraft',
@@ -423,11 +423,20 @@ test('l10n：缺省开 = 尾注入 lang=zh_CN,mode=zh；手写代码直传；非
       ],
     },
   };
-  const on = assembleLaunchConfig(versionJson, baseContext());
-  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.1.1.jar=lang=zh_CN,mode=zh'), '缺省 = zh_CN + mode=zh');
+  // 有码 = 尾注入 lang=<代码>,mode=zh（宿主映射链的产物形态；zh_CN = 简中界面映射值）
+  const on = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN' });
+  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.1.1.jar=lang=zh_CN,mode=zh'), 'zh_CN + mode=zh');
   const lfIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/legacyfix/'));
   const l10nIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/localization/'));
   assert.ok(l10nIdx > lfIdx, 'l10n 尾注入于 legacyfix 之后');
+
+  // 语言缺席 = 门控不挂载（en 界面 + 显式开的 buildContext 形态：l10n=true、l10nLang 缺席）
+  const gateDiags = [];
+  const gated = assembleLaunchConfig(versionJson, { ...baseContext(), l10n: true }, { onDiagnostic: (m) => gateDiags.push(m) });
+  assert.ok(!gated.jvmArgs.some((a) => a.includes('localization/l10n-agent')), '门控 = 不挂载');
+  assert.ok(gated.jvmArgs.some((a) => a.includes('legacyfix/lf.jar')), '门控只滤 l10n');
+  assert.ok(gateDiags.some((m) => m.includes('门控')), '门控有诊断');
+  assert.deepEqual(gated.agentMount.map((m) => m.quirk), ['legacyfix']);
 
   const tw = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_TW' });
   assert.ok(tw.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.1.1.jar=lang=zh_TW,mode=zh'), '手写代码直传');
@@ -444,9 +453,30 @@ test('l10n：缺省开 = 尾注入 lang=zh_CN,mode=zh；手写代码直传；非
 
   // Applet 容器：l10n jar 不进 classpath（不供容器类，jar 内嵌资源免上游戏 CL）
   const appletJson = { id: 'c0.0.15a', mainClass: APPLET_LAUNCHER_CLASS, betacraft: { agentMount: versionJson.betacraft.agentMount } };
-  const applet = assembleLaunchConfig(appletJson, baseContext());
+  const applet = assembleLaunchConfig(appletJson, { ...baseContext(), l10nLang: 'zh_CN' });
   assert.ok(!applet.classpath.some((jar) => jar.includes('localization/')), 'l10n 不上游戏 classpath');
   assert.ok(applet.classpath.some((jar) => jar.includes('legacyfix/lf.jar')), 'legacyfix 照常带上');
+});
+
+test('skin64 双通道：勾选 = -Dlf.addons 路径 + -Dlf.skin64=true 并注；未勾两者皆无；纯 jar 项不吃属性', () => {
+  const versionJson = {
+    id: 'in-20100223',
+    mainClass: 'net.minecraft.client.Minecraft',
+    betacraft: { agentMount: [{ form: 'javaagent', path: 'legacyfix/legacyfix-26.12-attic.1.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' }] },
+  };
+  const on = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['skin64'] });
+  const addonsArg = on.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
+  assert.ok(addonsArg && addonsArg.includes('/launcher/addons/legacyfix-addon-skin64-26.12-attic.1.jar'), 'jar 路径汇入 -Dlf.addons');
+  assert.ok(on.jvmArgs.includes('-Dlf.skin64=true'), '属性腿并注');
+  const off = assembleLaunchConfig(versionJson, { ...baseContext(), addons: [] });
+  assert.ok(!off.jvmArgs.some((a) => a.startsWith('-Dlf.addons')), '未勾 = 路径不注');
+  assert.ok(!off.jvmArgs.some((a) => a.includes('lf.skin64')), '未勾 = 属性不注（缺省关 = opt-in）');
+  // 纯 jar 项（fullscreen，prop 空串）行为不变：路径进 -Dlf.addons，不吃属性
+  const duo = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['fullscreen', 'skin64'] });
+  const both = duo.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
+  assert.ok(both.includes('legacyfix-addon-fullscreen-26.12-attic.1.jar') && both.includes('legacyfix-addon-skin64-26.12-attic.1.jar'), '并集单条逗号分隔');
+  assert.ok(duo.jvmArgs.includes('-Dlf.skin64=true'));
+  assert.ok(!duo.jvmArgs.some((a) => /^-Dlf\.fullscreen/.test(a)), 'prop 空串项不产属性');
 });
 
 test('title：档案窗口标题 → 注入 -Dlf.title=<title>（trim 后非空即传，args 直传不转义）；空串/纯空白/缺键不注入', () => {

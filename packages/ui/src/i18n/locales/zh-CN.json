@@ -294,6 +294,10 @@
       "invalid": "地址格式不正确（ip/域名，可含 :端口）或端口超出 1-65535"
     },
     "addonList": {
+      "skin64": {
+        "name": "64x64 皮肤",
+        "desc": "挂载 legacyfix skin64 addon（默认关闭）：让 Classic/Indev/Infdev 客户端原生渲染 64x64 皮肤（左肢体/帽底取下半张），替代 64x32 降级链；结构自动识别，未知形态按原代理链回落。需 legacyfix agent 在场（远古带版本自动满足）。"
+      },
       "vsync": {
         "name": "垂直同步",
         "desc": "让画面渲染与显示器刷新率同步，减少撕裂。"
@@ -366,7 +370,7 @@
       "desc": "为 Classic→Beta/RC 挂载 LegacyMCLocalization 本地化 agent：运行期翻译游戏组件文案，零改游戏文件，未命中原样英文。默认跟随界面语言（中文开、English 关），此处可显式覆盖（关闭 = 恢复原状）。与 legacyfix 共存实测通过。",
       "langLabel": "语言代码",
       "langPlaceholder": "zh_CN",
-      "langHint": "手写语言代码（如 zh_CN / zh_TW），留空 = zh_CN。词典未覆盖面按设计保留英文。"
+      "langHint": "手动覆盖语言代码（如 zh_TW），留空 = 跟随启动器界面语言（简体→zh_CN、繁体→zh_TW；English 界面 = 门控不挂载，填码才启用）。词典未覆盖面按设计保留英文。"
     },
     "forceUpdate": {
       "name": "强制更新",

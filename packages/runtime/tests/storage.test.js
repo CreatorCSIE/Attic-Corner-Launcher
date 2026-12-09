@@ -39,6 +39,7 @@ const {
   loadSettings,
   AtticRuntime,
   defaultL10nEnabled,
+  l10nLangFromSettings,
 } = require('../dist/index.js');
 const { buildJarBuffer } = require('./zipFixture.js');
 
@@ -435,7 +436,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   // 缺键 = 缺省开：新建实例无 windowFix 键 → windowfix javaagent 挂载在场（尾注入于 legacyfix 之后）
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
-  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.11-attic.10.jar'));
+  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.1.jar'));
   assert.ok(wfIdx >= 0 && lfIdx >= 0 && wfIdx > lfIdx, '缺省开：windowfix 尾注入');
 
   // 显式关：视图 → 档案 → 上下文链路上只滤 windowfix，legacyfix 挂载不受影响
@@ -446,7 +447,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('infdev-windowfix')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'infdev-windowfix'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.11-attic.10.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.1.jar')), '关不影响 legacyfix');
 
   // 只关 windowFix 不写 intelFix：缺键回落视图（UI 按缺省开展示）
   rt.saveInstance({ name: 'wfix2', version: 'b1.7.3', windowFix: false });
@@ -455,7 +456,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   assert.equal(v2.intelFix, undefined);
 });
 
-test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/en 关）；l10nLang 落键直传；关 = 只滤 l10n', async (t) => {
+test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/en 关）；语言 = 手动覆盖 > 界面映射，皆缺席 = 门控不挂载', async (t) => {
   const root = tempRoot(t);
   ensureLayout(root);
   fs.writeFileSync(path.join(jsonsDir(root), 'b1.7.3.info'), 'launch-method=indev\n');
@@ -488,24 +489,46 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln3', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('localization/l10n-agent')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'l10n'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.11-attic.10.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.1.jar')), '关不影响 legacyfix');
 
   // 清空语言键（视图不携带 = 删键，回落 zh_CN）
   rt.saveInstance({ name: 'ln2', version: 'b1.7.3' });
   assert.equal(loadInstance(root, 'ln2').l10nLang, undefined);
 
-  // 界面语言 en：缺键档案 = 缺省关（语言挂钩）；显式 l10n=true 仍压过语言缺省
+  // 缺键 + 界面语言 en = 缺省关（语言挂钩）；显式 l10n=true 压过开关缺省，但 en + 留空 = 语言门控不挂载
   rt.setSettings({ language: 'en' });
   const cfgEn = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln1', javaPath: java });
   assert.ok(!cfgEn.jvmArgs.some((a) => a.includes('localization/l10n-agent')), 'en 缺键 = 缺省关');
   rt.saveInstance({ name: 'ln4', version: 'b1.7.3', l10n: true });
   const cfgForce = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln4', javaPath: java });
-  assert.ok(cfgForce.jvmArgs.some((a) => a.includes('localization/l10n-agent')), '显式开压过语言缺省');
+  assert.ok(!cfgForce.jvmArgs.some((a) => a.includes('localization/l10n-agent')), 'en + 显式开 + 留空 = 门控不挂载（不塞 zh）');
+  rt.saveInstance({ name: 'ln7', version: 'b1.7.3', l10n: true, l10nLang: 'zh_TW' });
+  const cfgManual = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln7', javaPath: java });
+  assert.ok(cfgManual.jvmArgs.some((a) => a.includes('localization/l10n-agent') && a.endsWith('=lang=zh_TW,mode=zh')), '手动覆盖压过门控');
 
-  // 纯函数面：zh* 开、其他关（settings.language 缺席的 Intl 回落不钉死，宿主无关）
+  // 语言代码 = 手动覆盖 > 界面语言映射：zh-TW 界面留空 → zh_TW；手动键压过映射
+  rt.setSettings({ language: 'zh-TW' });
+  const cfgHk = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln1', javaPath: java });
+  assert.ok(cfgHk.jvmArgs.some((a) => a.includes('localization/l10n-agent') && a.endsWith('=lang=zh_TW,mode=zh')), '留空 = 界面语言映射 zh_TW');
+  rt.saveInstance({ name: 'ln6', version: 'b1.7.3', l10nLang: 'zh_CN' });
+  const cfgOverride = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln6', javaPath: java });
+  assert.ok(cfgOverride.jvmArgs.some((a) => a.includes('localization/l10n-agent') && a.endsWith('=lang=zh_CN,mode=zh')), '手动键压过界面语言映射（zh-TW 界面 + 手填 zh_CN）');
+
+  // English 门控（纯函数面）：en 界面 + 显式开 + 留空 = lang 映射缺席 = 拼装器门控不挂载（不产 zh 也不产 en）
+  rt.saveInstance({ name: 'ln5', version: 'b1.7.3', l10n: true });
+  rt.setSettings({ language: 'en' });
+  const cfgEnOn = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln5', javaPath: java });
+  assert.ok(!cfgEnOn.jvmArgs.some((a) => a.includes('localization/l10n-agent')), 'en 门控 = 不挂载');
+
+  // 纯函数面：开关缺省 zh* 开、其他关；语言映射 zh-TW 族/zh_CN/门控缺席
   assert.equal(defaultL10nEnabled('zh-CN'), true);
   assert.equal(defaultL10nEnabled('zh-TW'), true);
   assert.equal(defaultL10nEnabled('en'), false);
+  assert.equal(l10nLangFromSettings('zh-TW'), 'zh_TW');
+  assert.equal(l10nLangFromSettings('zh-HK'), 'zh_TW');
+  assert.equal(l10nLangFromSettings('zh-CN'), 'zh_CN');
+  assert.equal(l10nLangFromSettings('en'), undefined);
+  // 键缺席 = 宿主 Intl 回落（宿主相关不钉死；与开关缺省同源）
 });
 
 test('title：档案回环 + 视图透传 + dryRun 注入 -Dlf.title（trim 后非空即传）；缺键不注入、清空删键', async (t) => {

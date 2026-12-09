@@ -222,20 +222,38 @@ export function maskSecrets(text: string, accessToken: string | undefined): stri
 /** v1 首启语义（Launcher.java L369）：缺省实例名 "default instance"。 */
 export const DEFAULT_INSTANCE_NAME = 'default instance';
 
+/** 界面语言现值：settings.language 键缺席（无头/首启窗口）回落宿主 Intl locale 一次性判定。 */
+function effectiveL10nLanguage(language: string | undefined): string | undefined {
+  if (language !== undefined && language !== '') return language;
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * l10n 档案缺键时的语言挂钩缺省（用户拍板 2026-12-10：English 不开、简中/繁中开）：
  * `launcher.settings` 的 `language` 键（= UI 一次性系统侦测写回、此后等同用户选择）zh* → true，
- * 其他 → false；键缺席（无头/首启窗口）→ 宿主 Intl 系统 locale 同款一次性判定。
- * 实例档案显式 true/false 优先于本缺省（三态语义）。
+ * 其他/缺席回落 Intl → 非 zh = false。实例档案显式 true/false 优先于本缺省（三态语义）。
  */
 export function defaultL10nEnabled(language: string | undefined): boolean {
-  const isZh = (v: string): boolean => /^zh([-_]|$)/i.test(v);
-  if (language !== undefined && language !== '') return isZh(language);
-  try {
-    return isZh(Intl.DateTimeFormat().resolvedOptions().locale);
-  } catch {
-    return false;
-  }
+  const l = effectiveL10nLanguage(language);
+  return l !== undefined && /^zh([-_]|$)/i.test(l);
+}
+
+/**
+ * l10n 语言代码的界面语言映射（用户拍板 2026-12-10：输入框 = 手动覆盖，留空按启动器设置语言）：
+ * zh-TW/HK/MO/Hant → `zh_TW`，其余 zh* → `zh_CN`；**English 门控** = undefined——上游词典面
+ * 只有 zh_CN/zh_TW，且 en 界面 + 显式开也不塞 zh（用户裁决：门控 = 不挂载，见 launch.ts；
+ * 想要中文界面效果走手动框强制覆盖）。
+ */
+export function l10nLangFromSettings(language: string | undefined): string | undefined {
+  const l = effectiveL10nLanguage(language);
+  if (l === undefined) return undefined;
+  if (/^zh([-_](TW|HK|MO)|.*Hant)/i.test(l)) return 'zh_TW';
+  if (/^zh([-_]|$)/i.test(l)) return 'zh_CN';
+  return undefined;
 }
 
 function readTextIfPresent(file: string): string | null {
@@ -1904,9 +1922,9 @@ export class AtticRuntime {
       // windowFix 缺键 = 开（关 = 逃生门）；缺省解析在此，滤挂载归拼装器（launch.ts，同 intelFix 分工）
       windowFix: instance.windowFix !== false,
       // l10n 三态：档案显式键优先；缺键 = 语言挂钩缺省（settings.language zh 开/en 关，见 defaultL10nEnabled）。
-      // 语言代码档案原样透传，合法性判定与 args 拼装归拼装器（launch.ts）
+      // 语言代码 = 档案手动覆盖键 > 界面语言映射（l10nLangFromSettings，en 门控 = 缺席）> 拼装器回落 zh_CN
       l10n: instance.l10n ?? defaultL10nEnabled(settings['language']),
-      l10nLang: instance.l10nLang,
+      l10nLang: instance.l10nLang || l10nLangFromSettings(settings['language']),
       // 一次性可视化器（「≡」菜单动作项）：true 才带键，false/缺省不落（dryRun/launch 同走此路）
       visualizer: request.visualizer === true ? true : undefined,
       // 一次性直连（启动询问弹窗「直连」才带键，来源 = 档案 server；拼装器解析）

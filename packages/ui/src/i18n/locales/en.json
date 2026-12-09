@@ -305,6 +305,10 @@
       "invalid": "Invalid address (ip/hostname, optional :port) or port out of range (1-65535)"
     },
     "addonList": {
+      "skin64": {
+        "name": "64x64 Skins",
+        "desc": "Attaches the legacyfix skin64 addon (off by default): renders 64x64 skins natively in Classic/Indev/Infdev clients (left limbs / hat bottom from the lower half), replacing the 64x32 fallback chain. Structure is auto-detected; unknown layouts fall back to the original proxy chain. Requires the legacyfix agent (automatically satisfied in legacy-era versions)."
+      },
       "vsync": {
         "name": "VSync",
         "desc": "Sync rendering with the display refresh rate to reduce tearing (-Dlf.vsync)."
@@ -377,7 +381,7 @@
       "desc": "Attaches the LegacyMCLocalization agent to Classic–Beta/RC versions: translates in-game component text at runtime without touching game files; untranslated strings stay in English. On by default when the launcher language is Chinese (off for English); override here (off = escape hatch). Coexistence with legacyfix verified.",
       "langLabel": "Language code",
       "langPlaceholder": "zh_CN",
-      "langHint": "Type a language code (e.g. zh_CN / zh_TW); empty = zh_CN. Strings outside the dictionary stay in English by design."
+      "langHint": "Manual language-code override (e.g. zh_TW). Empty = follow the launcher language (zh-CN→zh_CN, zh-TW→zh_TW; on an English UI the agent stays detached until you enter a code). Strings outside the dictionary stay in English by design."
     },
     "forceUpdate": {
       "name": "Force Update",

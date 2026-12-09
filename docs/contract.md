@@ -50,7 +50,7 @@
 可执行的最小完备描述：`javaPath/gameDir/assetsDir/mainClass/classpath/jvmArgs/gameArgs/agentMount/maxMemoryMb/minMemoryMb?`。
 不变量（由夹具固化，见 §4）：
 
-1. `agentMount` 中 `javaagent` 条数 == `jvmArgs` 中 `-javaagent:` 条数，且逐条展开为 `-javaagent:<dataDir>/<path>=<gameDir>`；
+1. `agentMount` 中 `javaagent` 条数 == `jvmArgs` 中 `-javaagent:` 条数，且逐条展开为 `-javaagent:<dataDir>/<path>=<args ?? gameDir>`（`args` = agent 参数字符串通道，如 L10n 的 `lang=<代码>`；缺省 = `<gameDir>`，legacyfix/windowfix 既有契约不变）；
 2. `coremod`/`mod` 形态不产生任何 `-javaagent:` 参数（文件落位在 spawn 前由运行时完成）；
 3. `jvmArgs` 含 `-Xmx<maxMemoryMb>m`；
 4. `classpath[0]` 是版本 jar（`<dataDir>/versions/<id>.jar`，v1 平铺布局）；其余条目为 `bin/` 库池（整目录上 classpath，v1 `Wrapper.loadJars` 语义，清单由运行时注入）；

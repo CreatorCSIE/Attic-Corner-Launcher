@@ -383,6 +383,32 @@ test('windowFix：缺键/true = windowfix 挂载保留且 -javaagent 排 legacyf
   assert.deepEqual(off.agentMount.map((m) => m.quirk), ['legacyfix']);
 });
 
+test('agentMount.args：显式参数直传 =<args>（L10n lang=<代码> 形态）；缺省 =<gameDir>（legacyfix 既有契约）', () => {
+  const versionJson = {
+    id: 'b1.7.3',
+    mainClass: 'net.minecraft.client.Minecraft',
+    betacraft: {
+      agentMount: [
+        { form: 'javaagent', path: 'legacyfix/lf.jar' },
+        { form: 'javaagent', path: 'localization/l10n.jar', args: 'lang=zh' },
+      ],
+    },
+  };
+  const cfg = assembleLaunchConfig(versionJson, baseContext());
+  assert.ok(cfg.jvmArgs.includes('-javaagent:/data/legacyfix/lf.jar=/game/x'), '缺省挂载保持 =gameDir');
+  assert.ok(cfg.jvmArgs.includes('-javaagent:/data/localization/l10n.jar=lang=zh'), 'args 通道直传不拼 gameDir');
+  // 注入序保持数组序（args 不影响顺序）
+  const lf = cfg.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/legacyfix/'));
+  const l10n = cfg.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/localization/'));
+  assert.ok(lf >= 0 && l10n > lf);
+  // coremod/mod 形态不消费 args（不产生 -javaagent:）
+  const passive = assembleLaunchConfig(
+    { id: 'b1.7.3', mainClass: 'net.minecraft.client.Minecraft', betacraft: { agentMount: [{ form: 'mod', path: 'm/m.jar', args: 'lang=zh' }] } },
+    baseContext(),
+  );
+  assert.ok(!passive.jvmArgs.some((a) => a.startsWith('-javaagent:')));
+});
+
 test('title：档案窗口标题 → 注入 -Dlf.title=<title>（trim 后非空即传，args 直传不转义）；空串/纯空白/缺键不注入', () => {
   const versionJson = { id: 'b1.7.3', mainClass: 'net.minecraft.client.Minecraft' };
   const on = assembleLaunchConfig(versionJson, { ...baseContext(), title: '  Attic 小窗 = 1  ' });

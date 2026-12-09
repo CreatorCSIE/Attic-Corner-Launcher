@@ -275,7 +275,9 @@ export function assembleLaunchConfig(
     jvmArgs.push(`-Dlf.assetIndex=${assetIndexId}`);
   }
   for (const mount of mounts) {
-    if (mount.form === 'javaagent') jvmArgs.push(`-javaagent:${dataDir}/${mount.path}=${context.gameDir}`);
+    if (mount.form !== 'javaagent') continue;
+    // args 通道：legacyfix/windowfix 缺省 =gameDir（既有契约）；L10n 类 agent 自带参数形态（如 lang=<代码>）。
+    jvmArgs.push(`-javaagent:${dataDir}/${mount.path}=${mount.args ?? context.gameDir}`);
   }
   if (opts.extraJvmArgs) jvmArgs.push(...opts.extraJvmArgs);
 

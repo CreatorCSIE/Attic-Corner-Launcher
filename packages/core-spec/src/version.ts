@@ -88,6 +88,12 @@ export interface AgentMount {
   appliesTo?: string;
   /** 该挂载对应的 quirk 标识（legacyfix 补丁名，如 `intel`、`classic-resize`），供 UI 展示与排障。 */
   quirk?: string;
+  /**
+   * javaagent 参数字符串（`-javaagent:<jar>=<args>` 的 `=` 后段）。
+   * 缺省 = 现行为 `=<gameDir>`（legacyfix/windowfix 契约）；
+   * L10n 类 agent 用 `lang=<代码>` 形态。仅 javaagent 形态消费，coremod/mod 忽略。
+   */
+  args?: string;
 }
 
 /** Betacraft 扩展（来自版本 `.info` 属性文件，v1 字段集）。 */

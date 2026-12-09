@@ -104,7 +104,7 @@ import {
   writePortablePointer,
   type PortableResolution,
 } from './portable';
-import { DEFAULT_AGENT_MOUNTS, INFDEV_WINDOWFIX_QUIRK } from './quirks';
+import { DEFAULT_AGENT_MOUNTS, INFDEV_WINDOWFIX_QUIRK, L10N_QUIRK } from './quirks';
 import {
   assetsDir,
   binDir,
@@ -221,6 +221,22 @@ export function maskSecrets(text: string, accessToken: string | undefined): stri
 
 /** v1 首启语义（Launcher.java L369）：缺省实例名 "default instance"。 */
 export const DEFAULT_INSTANCE_NAME = 'default instance';
+
+/**
+ * l10n 档案缺键时的语言挂钩缺省（用户拍板 2026-12-10：English 不开、简中/繁中开）：
+ * `launcher.settings` 的 `language` 键（= UI 一次性系统侦测写回、此后等同用户选择）zh* → true，
+ * 其他 → false；键缺席（无头/首启窗口）→ 宿主 Intl 系统 locale 同款一次性判定。
+ * 实例档案显式 true/false 优先于本缺省（三态语义）。
+ */
+export function defaultL10nEnabled(language: string | undefined): boolean {
+  const isZh = (v: string): boolean => /^zh([-_]|$)/i.test(v);
+  if (language !== undefined && language !== '') return isZh(language);
+  try {
+    return isZh(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    return false;
+  }
+}
 
 function readTextIfPresent(file: string): string | null {
   try {
@@ -790,11 +806,14 @@ export class AtticRuntime {
       signal.throwIfAborted();
       for (const mount of config.agentMount) {
         // quirk 分派下载通道：windowfix 构件名不满足 legacyfix 版本正则，走钉版指纹直链
-        // （ensureInfdevWindowfix，WINDOWFIX_PINS 校验）；开关关/版本不命中时条目已被装配过滤剔除，不进本环。
+        // （ensureInfdevWindowfix，WINDOWFIX_PINS 校验）；l10n 双构件走 ensureL10nAgent
+        // （L10N_PINS，agent+asm 并排落 localization/）；开关关/版本不命中时条目已被装配过滤剔除，不进本环。
         const source =
           mount.quirk === INFDEV_WINDOWFIX_QUIRK
             ? await this.client.ensureInfdevWindowfix(this.root, mount.path, signal)
-            : await this.client.ensureLegacyfix(this.root, mount.path, signal);
+            : mount.quirk === L10N_QUIRK
+              ? await this.client.ensureL10nAgent(this.root, mount.path, signal)
+              : await this.client.ensureLegacyfix(this.root, mount.path, signal);
         if (mount.form === 'javaagent') continue;
         const targetDir = path.join(context.gameDir, mount.form === 'coremod' ? 'coremods' : 'mods');
         fs.mkdirSync(targetDir, { recursive: true });
@@ -1679,6 +1698,9 @@ export class AtticRuntime {
       intelFix: view.intelFix,
       // Attic 扩展键 windowFix（缺键 = 缺省 true，视图 undefined 不落键，同 intelFix 语义）
       windowFix: view.windowFix,
+      // Attic 扩展键 l10n 三态 + l10nLang 原样存（undefined = 清空删键，同 windowFix/title 语义）
+      l10n: view.l10n,
+      l10nLang: view.l10nLang,
       forceUpdate: view.forceUpdate,
     });
     return view;
@@ -1881,6 +1903,10 @@ export class AtticRuntime {
       intelFix: this.platform === 'win32' && instance.intelFix !== false,
       // windowFix 缺键 = 开（关 = 逃生门）；缺省解析在此，滤挂载归拼装器（launch.ts，同 intelFix 分工）
       windowFix: instance.windowFix !== false,
+      // l10n 三态：档案显式键优先；缺键 = 语言挂钩缺省（settings.language zh 开/en 关，见 defaultL10nEnabled）。
+      // 语言代码档案原样透传，合法性判定与 args 拼装归拼装器（launch.ts）
+      l10n: instance.l10n ?? defaultL10nEnabled(settings['language']),
+      l10nLang: instance.l10nLang,
       // 一次性可视化器（「≡」菜单动作项）：true 才带键，false/缺省不落（dryRun/launch 同走此路）
       visualizer: request.visualizer === true ? true : undefined,
       // 一次性直连（启动询问弹窗「直连」才带键，来源 = 档案 server；拼装器解析）

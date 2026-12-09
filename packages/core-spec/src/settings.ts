@@ -31,6 +31,8 @@ export interface EndpointOverrides {
   legacyfixRelease?: string;
   /** infdev-windowfix GitHub Release 直链 base；缺省 = CreatorCSIE/infdev-0627-deawt-fix download base。 */
   windowfixRelease?: string;
+  /** LegacyMCLocalization GitHub Release 直链 base；缺省 = CreatorCSIE/LegacyMCLocalization download base。 */
+  l10nRelease?: string;
   /** Azul Zulu 元数据 API。 */
   zuluMetadata?: string;
   /** Betacraft mod 仓库列表（getmods.jsp JSON）；缺省 = `http://api.betacraft.uk/getmods.jsp`。 */
@@ -215,6 +217,19 @@ export interface InstanceView {
    * 挂载表见 runtime/quirks.ts）。缺键 = true（缺省开；关 = 逃生门，复现现状形态）。
    */
   windowFix?: boolean;
+  /**
+   * 远古带中文本地化（Attic 扩展键；v1 无对应物）。LegacyMCLocalization javaagent
+   * （localization/l10n-agent-<钉版>.jar 表尾注入，挂载表见 runtime/quirks.ts；
+   * 双构件并排 + asm 同目录，钉版指纹表见 betacraft.ts）。缺键 = 语言挂钩缺省（界面语言
+   * zh* 开 / en 关，宿主 defaultL10nEnabled 解析 settings.language）；显式 false = 逃生门。
+   */
+  l10n?: boolean;
+  /**
+   * 本地化语言代码（Attic 扩展键，原样存；v1 无对应物）。l10n 挂载 args 的 lang 值来源
+   * （拼装为 `lang=<代码>,mode=zh`）；合法集 `[A-Za-z0-9_-]{2,16}`，缺键/非法 = 宿主回落 zh_CN
+   * （繁体 zh_TW；上游词典面 zh_CN/zh_TW，扩展码同形合法）。判定归拼装器（launch.ts）。
+   */
+  l10nLang?: string;
   /**
    * 强制更新（Attic 扩展键；v1 是全局 static，本设计判定为实例属性落实例）。
    * true = 启动时旁路 jar/库/资产的「已存在即复用」检查重下。

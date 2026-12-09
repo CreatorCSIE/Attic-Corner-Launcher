@@ -361,6 +361,13 @@
       "name": "Infdev 窗口修復",
       "desc": "為 inf-20100627 / inf-20100629 掛載 infdev-windowfix 修復 agent（預設開啟）：修復鎖鼠、關窗不自退、拉伸無反應、ESC 選單滑鼠不釋放。僅命中這兩個版本，關閉 = 恢復原狀（逃生門）。"
     },
+    "l10n": {
+      "name": "遠古帶中文本地化",
+      "desc": "為 Classic→Beta/RC 掛載 LegacyMCLocalization 本地化 agent：執行期翻譯遊戲元件文案，零改遊戲檔案，未命中原樣英文。預設跟隨介面語言（中文開、English 關），此處可顯式覆蓋（關閉 = 恢復原狀）。與 legacyfix 共存實測通過。",
+      "langLabel": "語言代碼",
+      "langPlaceholder": "zh_TW",
+      "langHint": "手寫語言代碼（如 zh_CN / zh_TW），留空 = zh_CN。詞典未覆蓋面按設計保留英文。"
+    },
     "forceUpdate": {
       "name": "強制更新",
       "desc": "啟動時重新下載版本檔案（jar/函式庫/資產），即使本機已存在（v1 Force Update）。"

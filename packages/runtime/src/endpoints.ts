@@ -29,6 +29,13 @@ export interface Endpoints {
    * infdev-windowfix-0.0.13.jar）。`endpoint.windowfixRelease` 覆盖键（launcher.settings）可指镜像。
    */
   windowfixRelease: string;
+  /**
+   * LegacyMCLocalization GitHub Release **直链 base**（拼 `<base>/v<version>/<asset>`，version 取自
+   * agentMount 文件名 `l10n-agent-<version>.jar` = 钉版唯一事实源；同 legacyfix/windowfix 纪律
+   * 不走 api.github.com 限流通道）。缺省源 = `CreatorCSIE/LegacyMCLocalization`。
+   * `endpoint.l10nRelease` 覆盖键（launcher.settings）可指镜像。
+   */
+  l10nRelease: string;
   /** Azul Zulu 元数据 API。 */
   zuluMetadata: string;
   /** Betacraft mod 仓库列表（JSON `ModCategory[]`，v1 ModsRepository.java L41 同源端点）。 */
@@ -54,6 +61,7 @@ export const DEFAULT_ENDPOINTS: Endpoints = {
   assetIndex: (id: string) => `${FILES_BASE}/indexes/${encodeURIComponent(id)}.json`,
   legacyfixRelease: 'https://github.com/CreatorCSIE/legacyfix-attic/releases/download',
   windowfixRelease: 'https://github.com/CreatorCSIE/infdev-0627-deawt-fix/releases/download',
+  l10nRelease: 'https://github.com/CreatorCSIE/LegacyMCLocalization/releases/download',
   zuluMetadata: 'https://api.azul.com/metadata/v1/zulu/packages/',
   modsList: 'http://api.betacraft.uk/getmods.jsp',
   serverList: 'http://api.betacraft.uk/v2/legacy_server_list',
@@ -80,6 +88,7 @@ export function endpointsFromOverrides(overrides: EndpointOverrides = {}): Endpo
     assetIndex: (id: string) => `${base}/indexes/${encodeURIComponent(id)}.json`,
     legacyfixRelease: overrides.legacyfixRelease ?? DEFAULT_ENDPOINTS.legacyfixRelease,
     windowfixRelease: overrides.windowfixRelease ?? DEFAULT_ENDPOINTS.windowfixRelease,
+    l10nRelease: overrides.l10nRelease ?? DEFAULT_ENDPOINTS.l10nRelease,
     zuluMetadata: overrides.zuluMetadata ?? DEFAULT_ENDPOINTS.zuluMetadata,
     modsList: overrides.modsList ?? DEFAULT_ENDPOINTS.modsList,
     serverList: overrides.serverList ?? DEFAULT_ENDPOINTS.serverList,

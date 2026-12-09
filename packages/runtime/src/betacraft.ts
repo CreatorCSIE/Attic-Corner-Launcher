@@ -194,6 +194,26 @@ const WINDOWFIX_PINS: Record<string, { sha256: string; size: number }> = {
   '0.0.13': { sha256: '25ef556b05a6122ba2910db0f100359d917c0ef36bc3a19926f522d892b48015', size: 397156 },
 };
 
+/**
+ * LegacyMCLocalization 钉版指纹表（**双构件**，B 方案：agent manifest `Boot-Class-Path:
+ * asm-9.7.jar` 按同目录解析 → 两 jar 并排落 `<root>/localization/`，禁入 bin 库池）。
+ * 本地 agent 文件名带版本（`l10n-agent-<version>.jar`，release asset 为无版本名 `l10n-agent.jar`
+ * → 落位改名）= 钉版唯一事实源 + 「存在即复用」换代语义；asm 文件名由表携带（上游换 asm
+ * 版本时同回合改表）。sha256+size 取上游 Release pin-table.md 实构件（v0.1.0 CI 产出）。
+ */
+const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: { name: string; sha256: string; size: number } }> = {
+  '0.1.0': {
+    agent: { sha256: '3e8dd732d36cd4a2dcb98019f464f2a28ce0c923ed41a66bb28e9e38a7116bd9', size: 658584 },
+    asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
+  },
+  // v0.1.1 = 唯一功能差异：字形层取证遥测收进 `diag=on`（默认静默，修 v0.1.0 游戏日志泄漏调试行）；
+  // asm 构件与 v0.1.0 同件同指纹。
+  '0.1.1': {
+    agent: { sha256: '1c8675543d164b0854f1333528f1c4e71ee4c0469386aafd1a4bc94249402631', size: 658735 },
+    asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
+  },
+};
+
 /** 流式读文件算哈希（sha1 校验 jar 用）。 */
 export function hashFile(file: string, algo: 'sha1' | 'sha256'): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -634,6 +654,67 @@ export class BetacraftClient {
     if (!zipHasEocd(dest)) return false;
     if (fs.statSync(dest).size !== pin.size) return false;
     return (await hashFile(dest, 'sha256')) === pin.sha256;
+  }
+
+  /**
+   * LegacyMCLocalization 双构件钉版直链下载 → `<root>/localization/`（relPath 来自
+   * agentMount.path，文件名 `l10n-agent-<version>.jar` 携带的版本号 = 唯一事实源，tag = `v<version>`；
+   * release asset 名不带版本 → agent 落位改名，asm asset 名 = 本地名）。同 WINDOWFIX_PINS 纪律：
+   * 钉版官方指纹，存在即复用三级校验对表、残缺自愈重下、`.meta` 照写；**asm 先落**
+   * （agent 的 Boot-Class-Path 同目录解析依赖它在场，asm 失败 = 显式报错不带残缺 agent 启动）。
+   * 事件 item 沿用 'legacyfix'（agentMount 落位阶段既有进度桶，同 windowfix 先例）。
+   */
+  async ensureL10nAgent(root: string, relPath: string, signal?: AbortSignal): Promise<string> {
+    const file = path.basename(relPath);
+    const version = /^l10n-agent-(.+)\.jar$/i.exec(file)?.[1];
+    if (!version) throw new Error(`无法从 agentMount 文件名解析 LegacyMCLocalization 版本（应为 l10n-agent-<version>.jar）：${file}`);
+    const pin = L10N_PINS[version];
+    if (!pin) throw new Error(`LegacyMCLocalization 版本 ${version} 不在钉版指纹表（升级须 quirks.ts 挂载条目与 L10N_PINS 同回合钉版）`);
+    const dest = path.join(root, relPath);
+    const dir = path.dirname(dest);
+    const asmDest = path.join(dir, pin.asm.name);
+    await this.ensurePinnedArtifact(
+      asmDest,
+      `${this.endpoints.l10nRelease}/v${version}/${pin.asm.name}`,
+      pin.asm,
+      pin.asm.name,
+      signal,
+    );
+    await this.ensurePinnedArtifact(dest, `${this.endpoints.l10nRelease}/v${version}/l10n-agent.jar`, pin.agent, file, signal);
+    this.sweepLegacyfixStale(dir, file, version);
+    // 旧 asm 清扫：Boot-Class-Path 只认钉名，目录内其余 asm-*.jar 是换代残留（尽力而为，同 sweep 纪律）。
+    try {
+      for (const entry of fs.readdirSync(dir)) {
+        if (entry === pin.asm.name || !/^asm-.*\.jar$/i.test(entry)) continue;
+        fs.rmSync(path.join(dir, entry), { force: true });
+        fs.rmSync(path.join(dir, `${entry}.meta`), { force: true });
+      }
+    } catch {
+      // 目录不可读 = 跳过
+    }
+    return dest;
+  }
+
+  /** 单构件钉版落位（ensureL10nAgent 双件共用；语义同 ensureInfdevWindowfix 的存在即复用 + 自愈重下）。 */
+  private async ensurePinnedArtifact(
+    dest: string,
+    url: string,
+    pin: { sha256: string; size: number },
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (fs.existsSync(dest)) {
+      const size = fs.statSync(dest).size;
+      this.emit({ item: 'legacyfix', id, phase: 'queued', bytesDone: 0, bytesTotal: size });
+      if (await this.windowfixIntact(dest, pin)) {
+        this.emit({ item: 'legacyfix', id, phase: 'done', bytesDone: size, bytesTotal: size });
+        return;
+      }
+      fs.rmSync(dest, { force: true });
+      fs.rmSync(`${dest}.meta`, { force: true });
+    }
+    await this.download(url, dest, 'legacyfix', id, { algo: 'sha256', value: pin.sha256 }, signal);
+    await this.writeLegacyfixMeta(dest);
   }
 
   /**

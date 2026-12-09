@@ -6,7 +6,10 @@
 import { INSTANCE_ADDONS, type AgentMount, type LaunchConfig, type VersionJson } from '@attic/core-spec';
 
 import { resolveLaunchAssetIndexId } from './legacyAssets';
-import { INFDEV_WINDOWFIX_QUIRK } from './quirks';
+import { INFDEV_WINDOWFIX_QUIRK, L10N_QUIRK } from './quirks';
+
+/** l10n 语言代码缺省值（上游词典主项；档案缺键/非法值回落于此）。 */
+export const L10N_DEFAULT_LANG = 'zh_CN';
 
 /** 拼装输入：宿主侧运行上下文（binPool/versionOrder 由运行时注入）。 */
 export interface LaunchContext {
@@ -52,6 +55,19 @@ export interface LaunchContext {
    * legacyfix 条目不受影响）；true/缺省 = 保留（版本未钉 inf-20100627/29 时区间过滤天然不命中）。
    */
   windowFix?: boolean;
+  /**
+   * 本地化开关（实例档案 `l10n` 键语义；缺省解析归宿主 buildContext = 语言挂钩：界面语言
+   * zh* 开 / en 关，档案显式键压过）。
+   * false = 从挂载集滤掉 quirk=l10n 条目（-javaagent 尾注入与 localization/ 落位下载一并消失，
+   * legacyfix/windowfix 条目不受影响）；true = 保留（版本不在 c0.0.13a~1.0.0-rc2 带内时区间过滤天然不命中）。
+   */
+  l10n?: boolean;
+  /**
+   * 本地化语言代码（实例档案 `l10nLang` 键，手写输入；上游词典面 zh_CN/zh_TW，扩展码同形合法）。
+   * 合法集 `[A-Za-z0-9_-]{2,16}`；缺省/非法回落 `zh_CN`（非法带诊断）。拼装为 l10n 挂载 args
+   * = `lang=<代码>,mode=zh`（mode=zh = 翻译腿启用，release 说明契约）。
+   */
+  l10nLang?: string;
   /** 实例勾选的 addon id 集（宿主从档案透传）；按目录映射注入 -Dlf.* 开关。
    * undefined = 档案无 addons 键（老档案）→ 零注入，行为与 legacyfix 自身缺省一致。 */
   addons?: string[];
@@ -194,6 +210,18 @@ export function assembleLaunchConfig(
   if (context.windowFix === false) {
     mounts = mounts.filter((mount) => mount.quirk !== INFDEV_WINDOWFIX_QUIRK);
   }
+  // l10n 同型三态：关 = 只滤 l10n 条目；开（缺省）= 注入 args 通道（lang=<代码>,mode=zh）。
+  // 语言合法性判定在此（手写输入面），档案读写与下载链不感知取值形态。
+  if (context.l10n === false) {
+    mounts = mounts.filter((mount) => mount.quirk !== L10N_QUIRK);
+  } else if (mounts.some((mount) => mount.quirk === L10N_QUIRK)) {
+    const raw = context.l10nLang?.trim() ?? '';
+    const lang = /^[A-Za-z0-9_-]{2,16}$/.test(raw) ? raw : L10N_DEFAULT_LANG;
+    if (raw !== '' && lang === L10N_DEFAULT_LANG && raw !== L10N_DEFAULT_LANG) {
+      opts.onDiagnostic?.(`l10n 语言代码非法（${JSON.stringify(raw)}），回落 ${L10N_DEFAULT_LANG}`);
+    }
+    mounts = mounts.map((mount) => (mount.quirk === L10N_QUIRK ? { ...mount, args: `lang=${lang},mode=zh` } : mount));
+  }
 
   // ---------- jvmArgs 固定组（顺序即契约） ----------
   const jvmArgs: string[] = [];
@@ -287,9 +315,11 @@ export function assembleLaunchConfig(
     : context.binPool;
   const classpath = [`${dataDir}/versions/${versionJson.id}.jar`, ...binPool];
   // Applet 容器（<a1.0.6）：legacyfix jar 必须同时在 classpath 上才有 AppletLauncher 类。
+  // l10n 条目排除在外：它不供容器类，jar 内嵌 Unifont/词典资源上游戏 CL 徒增遮蔽面
+  // （-javaagent 本体 JVM 自动追加系统路径，注入不受影响）。
   if (isAppletContainer) {
     for (const mount of mounts) {
-      if (mount.form === 'javaagent') classpath.push(`${dataDir}/${mount.path}`);
+      if (mount.form === 'javaagent' && mount.quirk !== L10N_QUIRK) classpath.push(`${dataDir}/${mount.path}`);
     }
   }
 

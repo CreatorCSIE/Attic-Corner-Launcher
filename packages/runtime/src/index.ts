@@ -101,7 +101,7 @@ export {
   CRASH_DIALOG_STACK_MAX,
   type CrashBundleInput,
 } from './crash';
-export { DEFAULT_AGENT_MOUNTS, INFDEV_WINDOWFIX_QUIRK } from './quirks';
+export { DEFAULT_AGENT_MOUNTS, INFDEV_WINDOWFIX_QUIRK, L10N_QUIRK } from './quirks';
 export {
   BetacraftClient,
   parseVersionList,
@@ -199,7 +199,7 @@ export {
   type MsXblResult,
   type SleepFn,
 } from './microsoftAuth';
-export { AtticRuntime, maskSecrets, type AtticRuntimeOptions } from './runtime';
+export { AtticRuntime, maskSecrets, defaultL10nEnabled, type AtticRuntimeOptions } from './runtime';
 export { compareSemver, checkLatestRelease, type UpdateCheckDeps } from './updateCheck';
 export { applyUpdate, pickUpdateAsset, type UpdateApplyDeps } from './updateApply';
 export { shouldPromptUpdate } from './updatePolicy';

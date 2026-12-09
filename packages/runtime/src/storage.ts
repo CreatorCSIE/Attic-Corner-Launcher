@@ -194,6 +194,10 @@ export interface InstanceConfig {
   intelFix?: boolean;
   /** Attic 扩展键（v1 无对应物）：Infdev 窗口修复 agent 开关，缺键 = 开（关 = 滤 windowfix 挂载）。 */
   windowFix?: boolean;
+  /** Attic 扩展键（v1 无对应物）：本地化 agent 开关，缺键 = 语言挂钩缺省（zh 开/en 关，宿主解析；显式 false = 滤 l10n 挂载）。 */
+  l10n?: boolean;
+  /** Attic 扩展键（v1 无对应物）：本地化语言代码原样存（拼装 lang=<代码>,mode=zh；空/缺 = zh_CN）。 */
+  l10nLang?: string;
   console?: boolean;
   javaPath?: string;
   isJavaPathNew?: boolean;
@@ -262,10 +266,10 @@ export function loadInstance(root: string, name: string): InstanceConfig | null 
   if (width !== undefined) config.width = width;
   const height = toNumber(props['height']);
   if (height !== undefined) config.height = height;
-  for (const key of ['javaPath', 'addons', 'server', 'title'] as const) {
+  for (const key of ['javaPath', 'addons', 'server', 'title', 'l10nLang'] as const) {
     if (props[key] !== undefined) config[key] = props[key];
   }
-  for (const key of ['proxy', 'keepopen', 'RPC', 'intelFix', 'windowFix', 'console', 'isJavaPathNew', 'forceUpdate'] as const) {
+  for (const key of ['proxy', 'keepopen', 'RPC', 'intelFix', 'windowFix', 'l10n', 'console', 'isJavaPathNew', 'forceUpdate'] as const) {
     const b = toBool(props[key]);
     if (b !== undefined) config[key] = b;
   }
@@ -360,10 +364,11 @@ export function saveInstance(root: string, config: InstanceConfig): void {
     addons: config.addons,
     server: config.server,
     title: config.title,
+    l10nLang: config.l10nLang,
     width: config.width === undefined ? undefined : String(config.width),
     height: config.height === undefined ? undefined : String(config.height),
   };
-  for (const key of ['proxy', 'keepopen', 'RPC', 'intelFix', 'windowFix', 'console', 'isJavaPathNew', 'forceUpdate'] as const) {
+  for (const key of ['proxy', 'keepopen', 'RPC', 'intelFix', 'windowFix', 'l10n', 'console', 'isJavaPathNew', 'forceUpdate'] as const) {
     const v = config[key];
     managed[key] = v === undefined ? undefined : String(v);
   }

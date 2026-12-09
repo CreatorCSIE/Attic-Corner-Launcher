@@ -38,12 +38,28 @@
  * （挂载未钉 + 门控不中）。0.0.13 = 案结版（§3o 实机全绿）：jar 397156B，
  * sha256 25ef556b05a6122ba2910db0f100359d917c0ef36bc3a19926f522d892b48015，
  * 落 `<root>/windowfix/`（ensureInfdevWindowfix 直链下载，钉版指纹表见 betacraft.ts）。
+ * LegacyMCLocalization（独立 javaagent 仓 CreatorCSIE/LegacyMCLocalization，钉版 v0.1.1；
+ * 唯一功能差异 = 字形层取证遥测收进 diag=on 默认静默，修 v0.1.0 游戏日志泄漏调试行）=
+ * 远古带（Classic→Beta + 1.0.0-rc）运行期中文本地化 agent——只翻 MC 组件文案（ASM 形状分析
+ * 识别 FontRenderer，三渲染 Profile），零改游戏文件、未命中原样英文，与 legacyfix 共存实测通过。
+ * **排表尾（windowfix 之后）**：同为尾注入链第三方 agent（attic.10 CtClass 池头插保织入存活）。
+ * 区间上界 `1.0.0-rc2-1656` = BC 清单实存 rc 尾件（release 说明支持面 Classic→Beta/RC，
+ * 1.0 正式版起不在面内）。形态 = **双构件**（B 方案）：agent jar manifest `Boot-Class-Path:
+ * asm-9.7.jar` 按同目录解析 → `localization/l10n-agent-<版本>.jar` + `localization/asm-9.7.jar`
+ * 并排落位（ensureL10nAgent 钉版指纹表双件校验，禁入 bin 库池）。agent 参数走 AgentMount.args
+ * 通道：`lang=<代码>,mode=zh`（mode=zh = 翻译腿启用；语言代码 = 实例档案 l10nLang 键，
+ * 手写输入，合法集 [A-Za-z0-9_-]{2,16}，缺省/非法回落 zh_CN，繁体 zh_TW）。
+ * 开关 = 实例档案 l10n 键三态（缺键 = 语言挂钩缺省：界面语言 zh* 开 / en 关，宿主
+ * defaultL10nEnabled 解析 settings.language；显式 false = 逃生门，windowFix 同型分档）。
  */
 
 import type { AgentMount } from '@attic/core-spec';
 
 /** infdev-windowfix 挂载的 quirk 标识（quirks 表 / 装配过滤 / 落位下载分派共用的唯一事实源）。 */
 export const INFDEV_WINDOWFIX_QUIRK = 'infdev-windowfix';
+
+/** LegacyMCLocalization 挂载的 quirk 标识（同上，args 注入 / 开关过滤 / 落位下载分派共用）。 */
+export const L10N_QUIRK = 'l10n';
 
 /**
  * 边界 id 均取 betacraft 清单实存值：`c0.0.13a`/`1.4`/`1.7.10` 不在清单，
@@ -86,5 +102,13 @@ export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
     appliesFrom: 'inf-20100629',
     appliesTo: 'inf-20100629',
     quirk: INFDEV_WINDOWFIX_QUIRK,
+  },
+  // LegacyMCLocalization 表尾条目：args 由拼装器按实例 l10nLang 注入（lang=<代码>,mode=zh，见 launch.ts）。
+  {
+    form: 'javaagent',
+    path: 'localization/l10n-agent-0.1.1.jar',
+    appliesFrom: 'c0.0.13a',
+    appliesTo: '1.0.0-rc2-1656',
+    quirk: L10N_QUIRK,
   },
 ];

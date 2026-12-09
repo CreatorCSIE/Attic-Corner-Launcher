@@ -19,7 +19,7 @@ import { isDemo } from '../dev/demo';
 import ConfirmDialog from './ConfirmDialog.vue';
 import AppDialog from './AppDialog.vue';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { instances, loading, error, save, remove, rename, setAddons, openDir, activeName, setActive } = useInstances();
 const { selectedId } = useSelection();
 const { hasBridge } = useBridge();
@@ -48,6 +48,13 @@ const windowTitle = ref('');
 const intelFix = ref(true);
 const windowFix = ref(true);
 const forceUpdate = ref(false);
+// l10n（LegacyMCLocalization 本地化 agent）：档案缺键 = 语言挂钩缺省（zh 开/en 关，
+// 与宿主 defaultL10nEnabled 同源口径 = settings.language，UI 侧 locale 即其现值）；语言代码手写（空 = 宿主回落 zh_CN）
+const l10nDefault = computed(() => locale.value !== 'en');
+const l10n = ref(l10nDefault.value);
+const l10nLang = ref('');
+// 折页展开态（仅控语言框可见性，不入档案）
+const l10nLangOpen = ref(false);
 const newName = ref('');
 const saving = ref(false);
 const savedFlash = ref(false);
@@ -104,6 +111,8 @@ function loadForm(inst: InstanceView): void {
   intelFix.value = inst.intelFix !== false;
   windowFix.value = inst.windowFix !== false;
   forceUpdate.value = inst.forceUpdate === true;
+  l10n.value = inst.l10n ?? l10nDefault.value;
+  l10nLang.value = inst.l10nLang ?? '';
   dirError.value = null;
   flashSaved(false);
 }
@@ -204,6 +213,8 @@ function onNew(): void {
   intelFix.value = true;
   windowFix.value = true;
   forceUpdate.value = false;
+  l10n.value = l10nDefault.value;
+  l10nLang.value = '';
   dirError.value = null;
   flashSaved(false);
 }
@@ -255,8 +266,12 @@ function currentView(): InstanceView {
     // 三开关仅在偏离缺省时落键（intelFix/windowFix 缺省开、forceUpdate 缺省关；缺键 = 宿主补默认）
     ...(intelFix.value ? {} : { intelFix: false }),
     ...(windowFix.value ? {} : { windowFix: false }),
+    ...(l10n.value !== l10nDefault.value ? { l10n: l10n.value } : {}),
     ...(forceUpdate.value ? { forceUpdate: true } : {}),
   };
+  // 语言代码：trim 非空才落键（空 = 不携带 = 宿主回落 zh_CN，同 title 清空删键语义）
+  const langVal = l10nLang.value.trim();
+  if (langVal) inst.l10nLang = langVal;
   if (gameDir.value.trim()) inst.gameDir = gameDir.value.trim();
   if (launchArgs.value.trim()) inst.launchArgs = launchArgs.value.trim();
   if (javaPath.value.trim()) inst.javaPath = javaPath.value.trim();
@@ -668,6 +683,43 @@ async function onConfirmRemove(): Promise<void> {
               />
               <span class="track" />
             </label>
+          </div>
+          <!-- L10n 本地化 agent 折页行：数据是实例扩展键（l10n/l10nLang，非 addons 勾选集），
+               不进目录驱动循环；开关随表单保存钮落盘，折页展开只控语言框可见性。 -->
+          <div class="addon-row addon-fold-row">
+            <div class="addon-info">
+              <span class="addon-name">{{ t('instance.l10n.name') }}</span>
+              <p class="addon-desc">{{ t('instance.l10n.desc') }}</p>
+            </div>
+            <button
+              type="button"
+              class="fold-caret"
+              :class="{ open: l10nLangOpen }"
+              :aria-expanded="l10nLangOpen"
+              :title="t('instance.l10n.langLabel')"
+              @click="l10nLangOpen = !l10nLangOpen"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+            <label class="switch">
+              <input v-model="l10n" type="checkbox" :disabled="!hasBridge" />
+              <span class="track" />
+            </label>
+          </div>
+          <div v-if="l10nLangOpen" class="fold-body">
+            <label class="label" for="inst-l10n-lang">{{ t('instance.l10n.langLabel') }}</label>
+            <input
+              id="inst-l10n-lang"
+              v-model="l10nLang"
+              class="input mono"
+              type="text"
+              maxlength="16"
+              :placeholder="t('instance.l10n.langPlaceholder')"
+              :disabled="!hasBridge"
+            />
+            <p class="addon-desc">{{ t('instance.l10n.langHint') }}</p>
           </div>
         </section>
       </div>
@@ -1167,6 +1219,35 @@ async function onConfirmRemove(): Promise<void> {
   gap: var(--space-4);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
+}
+/* l10n 折页：行内 caret 展开语言框（折叠态行与普通 addon 行同形） */
+.addon-fold-row .fold-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.addon-fold-row .fold-caret svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+.addon-fold-row .fold-caret.open svg {
+  transform: rotate(90deg);
+}
+.fold-body {
+  padding: var(--space-3) 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.fold-body .input {
+  max-width: 240px;
 }
 .addon-row:first-of-type {
   padding-top: 0;

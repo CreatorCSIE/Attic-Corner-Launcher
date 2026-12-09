@@ -372,6 +372,13 @@
       "name": "Infdev Window Fix",
       "desc": "Attaches the infdev-windowfix agent to inf-20100627 / inf-20100629 (on by default): fixes mouse grab, close-window not exiting, broken resize and ESC-menu cursor release. Only those two versions are affected; turning it off restores current behavior (escape hatch)."
     },
+    "l10n": {
+      "name": "Legacy Localization",
+      "desc": "Attaches the LegacyMCLocalization agent to Classic–Beta/RC versions: translates in-game component text at runtime without touching game files; untranslated strings stay in English. On by default when the launcher language is Chinese (off for English); override here (off = escape hatch). Coexistence with legacyfix verified.",
+      "langLabel": "Language code",
+      "langPlaceholder": "zh_CN",
+      "langHint": "Type a language code (e.g. zh_CN / zh_TW); empty = zh_CN. Strings outside the dictionary stay in English by design."
+    },
     "forceUpdate": {
       "name": "Force Update",
       "desc": "Re-download version files (jar/libraries/assets) on launch even when already present locally (v1 Force Update)."

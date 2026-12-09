@@ -12,6 +12,7 @@ const ENDPOINT_KEYS: (keyof EndpointOverrides)[] = [
   'filesBase',
   'legacyfixRelease',
   'windowfixRelease',
+  'l10nRelease',
   'zuluMetadata',
 ];
 const THEMES: ThemeMode[] = ['dark', 'light', 'system'];
@@ -152,6 +153,8 @@ export function instanceViewFromConfig(config: {
   title?: string;
   intelFix?: boolean;
   windowFix?: boolean;
+  l10n?: boolean;
+  l10nLang?: string;
   forceUpdate?: boolean;
 }): InstanceView {
   const view: InstanceView = { name: config.name, version: config.version };
@@ -166,6 +169,9 @@ export function instanceViewFromConfig(config: {
   }
   if (config.intelFix !== undefined) view.intelFix = config.intelFix;
   if (config.windowFix !== undefined) view.windowFix = config.windowFix;
+  if (config.l10n !== undefined) view.l10n = config.l10n;
+  // 语言代码：空串 = 无效值不携带（保存即删键，宿主回落 zh_CN）
+  if (config.l10nLang) view.l10nLang = config.l10nLang;
   if (config.forceUpdate !== undefined) view.forceUpdate = config.forceUpdate;
   // 直连地址：空串 = 无效值（视图不携带，保存即删键）
   if (config.server) view.server = config.server;

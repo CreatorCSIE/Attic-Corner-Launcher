@@ -370,7 +370,9 @@
       "desc": "为 Classic→Beta/RC 挂载 LegacyMCLocalization 本地化 agent：运行期翻译游戏组件文案，零改游戏文件，未命中原样英文。默认跟随界面语言（中文开、English 关），此处可显式覆盖（关闭 = 恢复原状）。与 legacyfix 共存实测通过。",
       "langLabel": "语言代码",
       "langPlaceholder": "zh_CN",
-      "langHint": "手动覆盖语言代码（如 zh_TW），留空 = 跟随启动器界面语言（简体→zh_CN、繁体→zh_TW；English 界面 = 门控不挂载，填码才启用）。词典未覆盖面按设计保留英文。"
+      "langHint": "手动覆盖语言代码（如 zh_TW），留空 = 跟随启动器界面语言（简体→zh_CN、繁体→zh_TW；English 界面 = 门控不挂载，填码才启用）。词典未覆盖面按设计保留英文。",
+      "uniLabel": "强制 Unicode 字形",
+      "uniHint": "勾选后全部字符（含 ASCII）统一走内嵌 Unifont 字形，消除原生点阵与变音符字形并排的风格混面（对位原版 forceUnicodeFont）。不勾 = 自动：中文默认保留原生 ASCII 观感，非中文语言自动开启。"
     },
     "forceUpdate": {
       "name": "强制更新",

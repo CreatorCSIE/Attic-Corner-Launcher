@@ -212,6 +212,11 @@ const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: 
     agent: { sha256: '1c8675543d164b0854f1333528f1c4e71ee4c0469386aafd1a4bc94249402631', size: 658735 },
     asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
   },
+  // v0.1.2（2026-12-10 改钉）：asm 同件同指纹。
+  '0.1.2': {
+    agent: { sha256: '698210625c1b487982675a4fce5bb0da6d81e7fea6f5b4a72af443ef998a6883', size: 659855 },
+    asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
+  },
 };
 
 /** 流式读文件算哈希（sha1 校验 jar 用）。 */

@@ -37,7 +37,7 @@
 ```
 
 - 形态判定事实（legacyfix README）：Vanilla/Risugami ModLoader/Forge ≤1.3 → `javaagent`；Forge 1.4 → `coremod`（落位 `<gameDir>/coremods/`）；Forge ≥1.5 / Fabric 系 → `mod`（落位 `<gameDir>/mods/`）。
-- `javaagent` 展开规则：`-javaagent:<dataDir>/<path>=<args ?? gameDir>`。缺省形态与 Betacraft v1 `Launcher.java` 一致（`=<gameDir>`，legacyfix/windowfix 走这条）；`args` 为参数字符串通道，由拼装器按实例档案注入（L10n = `lang=<代码>,mode=zh`，代码 = 手动覆盖键 `InstanceView.l10nLang` > 界面语言映射 `l10nLangFromSettings`（zh-CN→zh_CN、zh-TW→zh_TW）；**English 门控 = 两者皆缺席时不挂载 l10n**（带诊断，永不塞 zh）；手填非法回落 zh_CN 带诊断）。`args` 仅 `javaagent` 形态消费。
+- `javaagent` 展开规则：`-javaagent:<dataDir>/<path>=<args ?? gameDir>`。缺省形态与 Betacraft v1 `Launcher.java` 一致（`=<gameDir>`，legacyfix/windowfix 走这条）；`args` 为参数字符串通道，由拼装器按实例档案注入（L10n = `lang=<代码>,mode=zh`，代码 = 手动覆盖键 `InstanceView.l10nLang` > 界面语言映射 `l10nLangFromSettings`（zh-CN→zh_CN、zh-TW→zh_TW）；**English 门控 = 两者皆缺席时不挂载 l10n**（带诊断，永不塞 zh）；手填非法回落 zh_CN 带诊断；`InstanceView.l10nUni` 勾选 = 追加 `,uni=force`（Unicode 强制腿，缺省不传 = 上游按语言自动判））。`args` 仅 `javaagent` 形态消费。
 - `appliesFrom`/`appliesTo` 是版本 id 字符串，**区间判定属运行时**（需要清单顺序/编译日期知识），契约不做比较语义。
 - 获取通道：`path` 相对启动器数据目录；jar 本体来自 fork GitHub Release `CreatorCSIE/legacyfix-attic`（`endpoint.legacyfixRelease` 可覆盖回上游，风险 #1/#8），下载与本地 sha256 锚校验走统一下载事件（§3）。同 release 另挂外部 addon jar 构件（见下「jar 形态 addon」）。
 - `quirk=l10n`（LegacyMCLocalization）= 双构件形态：`path = localization/l10n-agent-<钉版>.jar`，`asm-<版本>.jar` 并排同目录落位（agent manifest `Boot-Class-Path` 按同目录解析；禁入 bin 库池），直链 base `endpoint.l10nRelease`、双件钉版指纹校验（ensureL10nAgent）；Applet 容器 classpath 不带上该 jar（不供容器类）。

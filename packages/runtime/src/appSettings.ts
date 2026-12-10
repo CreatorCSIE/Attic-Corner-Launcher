@@ -155,6 +155,7 @@ export function instanceViewFromConfig(config: {
   windowFix?: boolean;
   l10n?: boolean;
   l10nLang?: string;
+  l10nUni?: boolean;
   forceUpdate?: boolean;
 }): InstanceView {
   const view: InstanceView = { name: config.name, version: config.version };
@@ -172,6 +173,7 @@ export function instanceViewFromConfig(config: {
   if (config.l10n !== undefined) view.l10n = config.l10n;
   // 语言代码：空串 = 无效值不携带（保存即删键，宿主回落 zh_CN）
   if (config.l10nLang) view.l10nLang = config.l10nLang;
+  if (config.l10nUni !== undefined) view.l10nUni = config.l10nUni;
   if (config.forceUpdate !== undefined) view.forceUpdate = config.forceUpdate;
   // 直连地址：空串 = 无效值（视图不携带，保存即删键）
   if (config.server) view.server = config.server;

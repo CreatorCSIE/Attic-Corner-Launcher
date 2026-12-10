@@ -1716,9 +1716,10 @@ export class AtticRuntime {
       intelFix: view.intelFix,
       // Attic 扩展键 windowFix（缺键 = 缺省 true，视图 undefined 不落键，同 intelFix 语义）
       windowFix: view.windowFix,
-      // Attic 扩展键 l10n 三态 + l10nLang 原样存（undefined = 清空删键，同 windowFix/title 语义）
+      // Attic 扩展键 l10n 三态 + l10nLang/l10nUni 原样存（undefined = 清空删键，同 windowFix/title 语义）
       l10n: view.l10n,
       l10nLang: view.l10nLang,
+      l10nUni: view.l10nUni,
       forceUpdate: view.forceUpdate,
     });
     return view;
@@ -1925,6 +1926,7 @@ export class AtticRuntime {
       // 语言代码 = 档案手动覆盖键 > 界面语言映射（l10nLangFromSettings，en 门控 = 缺席）> 拼装器回落 zh_CN
       l10n: instance.l10n ?? defaultL10nEnabled(settings['language']),
       l10nLang: instance.l10nLang || l10nLangFromSettings(settings['language']),
+      l10nUni: instance.l10nUni,
       // 一次性可视化器（「≡」菜单动作项）：true 才带键，false/缺省不落（dryRun/launch 同走此路）
       visualizer: request.visualizer === true ? true : undefined,
       // 一次性直连（启动询问弹窗「直连」才带键，来源 = 档案 server；拼装器解析）

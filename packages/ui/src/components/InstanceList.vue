@@ -53,6 +53,8 @@ const forceUpdate = ref(false);
 const l10nDefault = computed(() => locale.value !== 'en');
 const l10n = ref(l10nDefault.value);
 const l10nLang = ref('');
+// Unicode 强制腿（agent v0.1.2 起）：勾 = args 追加 uni=force；不勾 = 不传走上游按语言自动判
+const l10nUni = ref(false);
 // 折页展开态（仅控语言框可见性，不入档案）
 const l10nLangOpen = ref(false);
 const newName = ref('');
@@ -113,6 +115,7 @@ function loadForm(inst: InstanceView): void {
   forceUpdate.value = inst.forceUpdate === true;
   l10n.value = inst.l10n ?? l10nDefault.value;
   l10nLang.value = inst.l10nLang ?? '';
+  l10nUni.value = inst.l10nUni ?? false;
   dirError.value = null;
   flashSaved(false);
 }
@@ -215,6 +218,7 @@ function onNew(): void {
   forceUpdate.value = false;
   l10n.value = l10nDefault.value;
   l10nLang.value = '';
+  l10nUni.value = false;
   dirError.value = null;
   flashSaved(false);
 }
@@ -272,6 +276,7 @@ function currentView(): InstanceView {
   // 语言代码：trim 非空才落键（空 = 不携带 = 宿主回落 zh_CN，同 title 清空删键语义）
   const langVal = l10nLang.value.trim();
   if (langVal) inst.l10nLang = langVal;
+  if (l10nUni.value) inst.l10nUni = true;
   if (gameDir.value.trim()) inst.gameDir = gameDir.value.trim();
   if (launchArgs.value.trim()) inst.launchArgs = launchArgs.value.trim();
   if (javaPath.value.trim()) inst.javaPath = javaPath.value.trim();
@@ -720,6 +725,11 @@ async function onConfirmRemove(): Promise<void> {
               :disabled="!hasBridge"
             />
             <p class="addon-desc">{{ t('instance.l10n.langHint') }}</p>
+            <label class="addon-check" for="inst-l10n-uni">
+              <input id="inst-l10n-uni" v-model="l10nUni" type="checkbox" :disabled="!hasBridge" />
+              {{ t('instance.l10n.uniLabel') }}
+            </label>
+            <p class="addon-desc">{{ t('instance.l10n.uniHint') }}</p>
           </div>
         </section>
       </div>
@@ -1248,6 +1258,26 @@ async function onConfirmRemove(): Promise<void> {
 }
 .fold-body .input {
   max-width: 240px;
+}
+/* 折页内勾选项（l10n Unicode 强制腿）：label + 原生 checkbox 行 */
+.addon-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.addon-check input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.addon-check:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
 }
 .addon-row:first-of-type {
   padding-top: 0;

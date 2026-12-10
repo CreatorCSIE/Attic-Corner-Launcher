@@ -69,6 +69,8 @@ export interface LaunchContext {
    * 合法集 `[A-Za-z0-9_-]{2,16}`。拼装为 l10n 挂载 args = `lang=<代码>,mode=zh`（mode=zh = 翻译腿启用，release 说明契约）。
    */
   l10nLang?: string;
+  /** Unicode 强制腿开关（实例档案 `l10nUni` 键，缺省/关 = 不传参走上游按语言自动判；true = args 追加 `,uni=force`）。 */
+  l10nUni?: boolean;
   /** 实例勾选的 addon id 集（宿主从档案透传）；按目录映射注入 -Dlf.* 开关。
    * undefined = 档案无 addons 键（老档案）→ 零注入，行为与 legacyfix 自身缺省一致。 */
   addons?: string[];
@@ -227,7 +229,10 @@ export function assembleLaunchConfig(
       if (lang === L10N_DEFAULT_LANG && raw !== L10N_DEFAULT_LANG) {
         opts.onDiagnostic?.(`l10n 语言代码非法（${JSON.stringify(raw)}），回落 ${L10N_DEFAULT_LANG}`);
       }
-      mounts = mounts.map((mount) => (mount.quirk === L10N_QUIRK ? { ...mount, args: `lang=${lang},mode=zh` } : mount));
+      // Unicode 强制腿（v0.1.2 对位原版 forceUnicodeFont 遗制）：勾选 = `uni=force` 全字符走
+      // Unifont；不勾 = 不传参，走上游按语言自动判（zh 关保留原生 ASCII 观感、非 zh 开）。
+      const uni = context.l10nUni ? ',uni=force' : '';
+      mounts = mounts.map((mount) => (mount.quirk === L10N_QUIRK ? { ...mount, args: `lang=${lang},mode=zh${uni}` } : mount));
     }
   }
 

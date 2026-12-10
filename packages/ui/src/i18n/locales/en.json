@@ -381,7 +381,9 @@
       "desc": "Attaches the LegacyMCLocalization agent to Classic–Beta/RC versions: translates in-game component text at runtime without touching game files; untranslated strings stay in English. On by default when the launcher language is Chinese (off for English); override here (off = escape hatch). Coexistence with legacyfix verified.",
       "langLabel": "Language code",
       "langPlaceholder": "zh_CN",
-      "langHint": "Manual language-code override (e.g. zh_TW). Empty = follow the launcher language (zh-CN→zh_CN, zh-TW→zh_TW; on an English UI the agent stays detached until you enter a code). Strings outside the dictionary stay in English by design."
+      "langHint": "Manual language-code override (e.g. zh_TW). Empty = follow the launcher language (zh-CN→zh_CN, zh-TW→zh_TW; on an English UI the agent stays detached until you enter a code). Strings outside the dictionary stay in English by design.",
+      "uniLabel": "Force Unicode glyphs",
+      "uniHint": "When on, every character (ASCII included) renders through the embedded Unifont, removing the mixed native-bitmap / accented-glyph look (mirrors the classic forceUnicodeFont). Off = automatic: Chinese keeps native ASCII by default, non-Chinese languages enable it automatically."
     },
     "forceUpdate": {
       "name": "Force Update",

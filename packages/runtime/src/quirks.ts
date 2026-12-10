@@ -7,7 +7,7 @@
  * `<root>/legacyfix/legacyfix-<版本>.jar`（数据供给面从 fork GitHub Release 下载，path 相对数据根）。
  * 文件名钉版 = 显式升级通道：旧版构件名不同 → `ensureLegacyfix` 的「存在即复用」自然失配
  * 重下新版；且与 Release asset 名精确同名，命中构件匹配主支（非 legacyfix* 前缀兜底）。
- * 钉版 `26.12-attic.1`（2026-12-10 换代，同 release 挂 fullscreen/gamemodeswitch/quitgame/
+ * 钉版 `26.12-attic.2`（2026-12-10 换代，同 release 挂 fullscreen/gamemodeswitch/quitgame/
  * **skin64** 四枚 addon jar）= fork（CreatorCSIE/legacyfix-attic）构件要点：基 = 上游 26.12
  * （c0.0.15a 非 5565 端口补丁/DemoPatch/Infdev visualizer 重实现全在），attic 增量 =
  * DeAwt setLocation 源码化（启动器层二进制补丁退役）、AddonLoader + `-Dlf.addons=` 外部
@@ -41,8 +41,8 @@
  * （挂载未钉 + 门控不中）。0.0.13 = 案结版（§3o 实机全绿）：jar 397156B，
  * sha256 25ef556b05a6122ba2910db0f100359d917c0ef36bc3a19926f522d892b48015，
  * 落 `<root>/windowfix/`（ensureInfdevWindowfix 直链下载，钉版指纹表见 betacraft.ts）。
- * LegacyMCLocalization（独立 javaagent 仓 CreatorCSIE/LegacyMCLocalization，钉版 v0.1.1；
- * 唯一功能差异 = 字形层取证遥测收进 diag=on 默认静默，修 v0.1.0 游戏日志泄漏调试行）=
+ * LegacyMCLocalization（独立 javaagent 仓 CreatorCSIE/LegacyMCLocalization，钉版 v0.1.2；
+ * v0.1.1 = 字形层取证遥测收进 diag=on 默认静默，修 v0.1.0 游戏日志泄漏调试行）=
  * 远古带（Classic→Beta + 1.0.0-rc）运行期中文本地化 agent——只翻 MC 组件文案（ASM 形状分析
  * 识别 FontRenderer，三渲染 Profile），零改游戏文件、未命中原样英文，与 legacyfix 共存实测通过。
  * **排表尾（windowfix 之后）**：同为尾注入链第三方 agent（attic.10 CtClass 池头插保织入存活）。
@@ -53,7 +53,8 @@
  * 通道：`lang=<代码>,mode=zh`（mode=zh = 翻译腿启用；语言代码 = 实例档案 l10nLang 手动覆盖键 >
  * 界面语言映射 l10nLangFromSettings（zh-CN→zh_CN、zh-TW/HK/Hant→zh_TW）；**English 门控 = 不挂载**
  * ——用户裁决 2026-12-10：en 界面 + 显式开也不塞 zh，手填代码强制覆盖才挂；手填非法值回落
- * zh_CN 带诊断；合法集 [A-Za-z0-9_-]{2,16}，繁体 zh_TW）。
+ * zh_CN 带诊断；合法集 [A-Za-z0-9_-]{2,16}，繁体 zh_TW）；v0.1.2 起 `uni=force` 追加腿 =
+ * 实例档案 l10nUni 勾选（Unicode 强制字形，缺省不传 = 上游按语言自动判：zh 关/非 zh 开）。
  * 开关 = 实例档案 l10n 键三态（缺键 = 语言挂钩缺省：界面语言 zh* 开 / en 关，宿主
  * defaultL10nEnabled 解析 settings.language；显式 false = 逃生门，windowFix 同型分档）。
  */
@@ -74,21 +75,21 @@ export const L10N_QUIRK = 'l10n';
 export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
   {
     form: 'javaagent',
-    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.2.jar',
     appliesFrom: 'c0.0.13a',
     appliesTo: '1.3.2',
     quirk: 'legacyfix',
   },
   {
     form: 'coremod',
-    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.2.jar',
     appliesFrom: '1.4-pre',
     appliesTo: '1.4.7',
     quirk: 'legacyfix',
   },
   {
     form: 'mod',
-    path: 'legacyfix/legacyfix-26.12-attic.1.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.2.jar',
     appliesFrom: '1.5',
     appliesTo: '1.5.2',
     quirk: 'legacyfix',
@@ -111,7 +112,7 @@ export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
   // LegacyMCLocalization 表尾条目：args 由拼装器按实例 l10nLang 注入（lang=<代码>,mode=zh，见 launch.ts）。
   {
     form: 'javaagent',
-    path: 'localization/l10n-agent-0.1.1.jar',
+    path: 'localization/l10n-agent-0.1.2.jar',
     appliesFrom: 'c0.0.13a',
     appliesTo: '1.0.0-rc2-1656',
     quirk: L10N_QUIRK,

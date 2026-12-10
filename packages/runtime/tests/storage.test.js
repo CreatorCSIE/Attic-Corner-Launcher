@@ -436,7 +436,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   // 缺键 = 缺省开：新建实例无 windowFix 键 → windowfix javaagent 挂载在场（尾注入于 legacyfix 之后）
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
-  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.1.jar'));
+  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.2.jar'));
   assert.ok(wfIdx >= 0 && lfIdx >= 0 && wfIdx > lfIdx, '缺省开：windowfix 尾注入');
 
   // 显式关：视图 → 档案 → 上下文链路上只滤 windowfix，legacyfix 挂载不受影响
@@ -447,7 +447,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('infdev-windowfix')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'infdev-windowfix'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.1.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.2.jar')), '关不影响 legacyfix');
 
   // 只关 windowFix 不写 intelFix：缺键回落视图（UI 按缺省开展示）
   rt.saveInstance({ name: 'wfix2', version: 'b1.7.3', windowFix: false });
@@ -468,7 +468,7 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
 
   // 缺键 = 缺省开：l10n 挂载尾注入（windowfix 之后），args 缺省 zh_CN
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln1', javaPath: java });
-  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.1.1.jar'));
+  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.1.2.jar'));
   assert.ok(l10nArg && l10nArg.endsWith('=lang=zh_CN,mode=zh'), '缺省开：lang=zh_CN,mode=zh');
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
   assert.ok(cfgDef.jvmArgs.indexOf(l10nArg) > wfIdx, 'l10n 排 windowfix 之后（表尾注入）');
@@ -489,7 +489,7 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln3', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('localization/l10n-agent')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'l10n'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.1.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.2.jar')), '关不影响 legacyfix');
 
   // 清空语言键（视图不携带 = 删键，回落 zh_CN）
   rt.saveInstance({ name: 'ln2', version: 'b1.7.3' });
@@ -505,6 +505,18 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
   rt.saveInstance({ name: 'ln7', version: 'b1.7.3', l10n: true, l10nLang: 'zh_TW' });
   const cfgManual = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln7', javaPath: java });
   assert.ok(cfgManual.jvmArgs.some((a) => a.includes('localization/l10n-agent') && a.endsWith('=lang=zh_TW,mode=zh')), '手动覆盖压过门控');
+
+  // Unicode 强制腿：档案回环 + 注入 ,uni=force；不勾 = 无 uni 腿
+  rt.setSettings({ language: 'zh-CN' });
+  rt.saveInstance({ name: 'ln8', version: 'b1.7.3', l10n: true, l10nUni: true });
+  assert.equal(loadInstance(root, 'ln8').l10nUni, true, 'l10nUni 落键回环');
+  assert.equal(rt.listInstances().find((v) => v.name === 'ln8').l10nUni, true, '视图透传');
+  const cfgUni = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln8', javaPath: java });
+  assert.ok(cfgUni.jvmArgs.some((a) => a.includes('localization/l10n-agent') && a.endsWith('=lang=zh_CN,mode=zh,uni=force')), '勾选 = uni=force 追加');
+  rt.saveInstance({ name: 'ln8', version: 'b1.7.3', l10n: true });
+  assert.equal(loadInstance(root, 'ln8').l10nUni, undefined, '视图不携带 = 删键');
+  const cfgNoUni = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln8', javaPath: java });
+  assert.ok(!cfgNoUni.jvmArgs.some((a) => a.includes('uni=')), '缺省不传走上游自动判');
 
   // 语言代码 = 手动覆盖 > 界面语言映射：zh-TW 界面留空 → zh_TW；手动键压过映射
   rt.setSettings({ language: 'zh-TW' });

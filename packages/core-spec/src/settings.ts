@@ -232,6 +232,12 @@ export interface InstanceView {
    */
   l10nLang?: string;
   /**
+   * Unicode 强制腿（Attic 扩展键；l10n agent v0.1.2 起，对位原版 1.5~1.12 forceUnicodeFont 遗制）。
+   * true = l10n args 追加 `,uni=force`（全部字符含 ASCII 统一走内嵌 Unifont 字形，消除风格混面）；
+   * 缺省/关 = 不传参，走上游按语言自动判（zh_CN/zh_TW 关保留原生 ASCII 观感、非 zh 语言自动开）。
+   */
+  l10nUni?: boolean;
+  /**
    * 强制更新（Attic 扩展键；v1 是全局 static，本设计判定为实例属性落实例）。
    * true = 启动时旁路 jar/库/资产的「已存在即复用」检查重下。
    */

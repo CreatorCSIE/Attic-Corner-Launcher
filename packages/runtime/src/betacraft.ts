@@ -195,13 +195,14 @@ const WINDOWFIX_PINS: Record<string, { sha256: string; size: number }> = {
 };
 
 /**
- * LegacyMCLocalization 钉版指纹表（**双构件**，B 方案：agent manifest `Boot-Class-Path:
- * asm-9.7.jar` 按同目录解析 → 两 jar 并排落 `<root>/localization/`，禁入 bin 库池）。
+ * LegacyMCLocalization 钉版指纹表（**单构件 fat jar**：v0.2.1 起 ASM 内嵌上 jar，
+ * 上游弃双构件——旧 `asm: null` 形态条目；agent manifest `Boot-Class-Path: asm-9.7.jar`
+ * 同目录解析不再需要外部件，落位目录残留的 asm-*.jar 由 ensureL10nAgent 清扫）。
  * 本地 agent 文件名带版本（`l10n-agent-<version>.jar`，release asset 为无版本名 `l10n-agent.jar`
- * → 落位改名）= 钉版唯一事实源 + 「存在即复用」换代语义；asm 文件名由表携带（上游换 asm
- * 版本时同回合改表）。sha256+size 取上游 Release pin-table.md 实构件（v0.1.0 CI 产出）。
+ * → 落位改名）= 钉版唯一事实源 + 「存在即复用」换代语义。sha256+size 取上游 Release
+ * pin-table.md 实构件（v0.1.0 CI 产出）。
  */
-const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: { name: string; sha256: string; size: number } }> = {
+const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: { name: string; sha256: string; size: number } | null }> = {
   '0.1.0': {
     agent: { sha256: '3e8dd732d36cd4a2dcb98019f464f2a28ce0c923ed41a66bb28e9e38a7116bd9', size: 658584 },
     asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
@@ -216,6 +217,12 @@ const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: 
   '0.1.2': {
     agent: { sha256: '698210625c1b487982675a4fce5bb0da6d81e7fea6f5b4a72af443ef998a6883', size: 659855 },
     asm: { name: 'asm-9.7.jar', sha256: 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d', size: 125428 },
+  },
+  // v0.2.1（2026-12-12 改钉）：**fat jar 单构件**（ASM 内嵌，asm 腿退役 = null；
+  // 上游 0.1.3~0.2.0 演进不在钉版面）。
+  '0.2.1': {
+    agent: { sha256: '1177d937d0b6afd215487bd7064168b02d00aa8a73832cf49c4436c5c6cb96cc', size: 1028681 },
+    asm: null,
   },
 };
 
@@ -662,11 +669,14 @@ export class BetacraftClient {
   }
 
   /**
-   * LegacyMCLocalization 双构件钉版直链下载 → `<root>/localization/`（relPath 来自
+   * LegacyMCLocalization 钉版直链下载 → `<root>/localization/`（relPath 来自
    * agentMount.path，文件名 `l10n-agent-<version>.jar` 携带的版本号 = 唯一事实源，tag = `v<version>`；
-   * release asset 名不带版本 → agent 落位改名，asm asset 名 = 本地名）。同 WINDOWFIX_PINS 纪律：
-   * 钉版官方指纹，存在即复用三级校验对表、残缺自愈重下、`.meta` 照写；**asm 先落**
-   * （agent 的 Boot-Class-Path 同目录解析依赖它在场，asm 失败 = 显式报错不带残缺 agent 启动）。
+   * release asset 名不带版本 → agent 落位改名）。同 WINDOWFIX_PINS 纪律：
+   * 钉版官方指纹，存在即复用三级校验对表、残缺自愈重下、`.meta` 照写。
+   * 双构件形态（≤0.1.2）：**asm 先落**（agent 的 Boot-Class-Path 同目录解析依赖它在场，
+   * asm 失败 = 显式报错不带残缺 agent 启动）；fat jar 形态（≥0.2.1，pin.asm = null）：
+   * 单件直落。目录内其余 asm-*.jar 一律清扫（Boot-Class-Path 只认钉名；fat 形态下
+   * 旧 asm 件是换代残留，留着只会混淆目录）。
    * 事件 item 沿用 'legacyfix'（agentMount 落位阶段既有进度桶，同 windowfix 先例）。
    */
   async ensureL10nAgent(root: string, relPath: string, signal?: AbortSignal): Promise<string> {
@@ -677,20 +687,23 @@ export class BetacraftClient {
     if (!pin) throw new Error(`LegacyMCLocalization 版本 ${version} 不在钉版指纹表（升级须 quirks.ts 挂载条目与 L10N_PINS 同回合钉版）`);
     const dest = path.join(root, relPath);
     const dir = path.dirname(dest);
-    const asmDest = path.join(dir, pin.asm.name);
-    await this.ensurePinnedArtifact(
-      asmDest,
-      `${this.endpoints.l10nRelease}/v${version}/${pin.asm.name}`,
-      pin.asm,
-      pin.asm.name,
-      signal,
-    );
+    if (pin.asm) {
+      await this.ensurePinnedArtifact(
+        path.join(dir, pin.asm.name),
+        `${this.endpoints.l10nRelease}/v${version}/${pin.asm.name}`,
+        pin.asm,
+        pin.asm.name,
+        signal,
+      );
+    }
     await this.ensurePinnedArtifact(dest, `${this.endpoints.l10nRelease}/v${version}/l10n-agent.jar`, pin.agent, file, signal);
     this.sweepLegacyfixStale(dir, file, version);
-    // 旧 asm 清扫：Boot-Class-Path 只认钉名，目录内其余 asm-*.jar 是换代残留（尽力而为，同 sweep 纪律）。
+    // asm 清扫：双构件形态只认钉名，fat 形态不再需要——目录内其余 asm-*.jar 都是残留
+    //（尽力而为，同 sweep 纪律）。
     try {
       for (const entry of fs.readdirSync(dir)) {
-        if (entry === pin.asm.name || !/^asm-.*\.jar$/i.test(entry)) continue;
+        if (pin.asm && entry === pin.asm.name) continue;
+        if (!/^asm-.*\.jar$/i.test(entry)) continue;
         fs.rmSync(path.join(dir, entry), { force: true });
         fs.rmSync(path.join(dir, `${entry}.meta`), { force: true });
       }

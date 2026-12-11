@@ -436,7 +436,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   // 缺键 = 缺省开：新建实例无 windowFix 键 → windowfix javaagent 挂载在场（尾注入于 legacyfix 之后）
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
-  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.2.jar'));
+  const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.4.jar'));
   assert.ok(wfIdx >= 0 && lfIdx >= 0 && wfIdx > lfIdx, '缺省开：windowfix 尾注入');
 
   // 显式关：视图 → 档案 → 上下文链路上只滤 windowfix，legacyfix 挂载不受影响
@@ -447,7 +447,7 @@ test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂�
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('infdev-windowfix')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'infdev-windowfix'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.2.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.4.jar')), '关不影响 legacyfix');
 
   // 只关 windowFix 不写 intelFix：缺键回落视图（UI 按缺省开展示）
   rt.saveInstance({ name: 'wfix2', version: 'b1.7.3', windowFix: false });
@@ -468,7 +468,7 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
 
   // 缺键 = 缺省开：l10n 挂载尾注入（windowfix 之后），args 缺省 zh_CN
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln1', javaPath: java });
-  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.1.2.jar'));
+  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.2.1.jar'));
   assert.ok(l10nArg && l10nArg.endsWith('=lang=zh_CN,mode=zh'), '缺省开：lang=zh_CN,mode=zh');
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
   assert.ok(cfgDef.jvmArgs.indexOf(l10nArg) > wfIdx, 'l10n 排 windowfix 之后（表尾注入）');
@@ -489,7 +489,7 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
   const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln3', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('localization/l10n-agent')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'l10n'));
-  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.2.jar')), '关不影响 legacyfix');
+  assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.4.jar')), '关不影响 legacyfix');
 
   // 清空语言键（视图不携带 = 删键，回落 zh_CN）
   rt.saveInstance({ name: 'ln2', version: 'b1.7.3' });

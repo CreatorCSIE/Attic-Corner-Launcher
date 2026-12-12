@@ -123,7 +123,7 @@ function indexOfOr(list: string[], value: string, fallback: number): number {
  * 判定失败（都不在序中）→ 区间挂载保留 + 诊断（fail-open：宁多挂不错挂——legacyfix 区间挂载幂等）。
  * **单版本钉条目（appliesFrom === appliesTo，如 infdev-windowfix 受害集两条）= 精确匹配语义**：
  * 判定 id 或原始 id 与边界严格相等才命中——fail-open 局与边界不在清单序两路都漏不进。
- * 教训（2026-12-12 实机）：本地登记件 in-20100218-0011（清单只有 -0016）与 1.7.10 均不在清单序，
+ * 教训（2026-12-12 实机）：本地登记件 in-20100218-0011（清单只有 -0016）不在清单序，
  * fail-open 把两条钉条目同时塞进 indev 的 -javaagent（F3 javaagents 双行实证）。
  */
 export function filterAgentMounts(

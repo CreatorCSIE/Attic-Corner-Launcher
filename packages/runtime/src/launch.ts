@@ -120,7 +120,11 @@ function indexOfOr(list: string[], value: string, fallback: number): number {
 
 /**
  * 区间过滤（判定 id：清单序含 id 用 id，否则用 baseVersion）。
- * 判定失败（都不在序中）→ 全保留 + 诊断（fail-open：宁多挂不错挂——legacyfix 挂载本身幂等）。
+ * 判定失败（都不在序中）→ 区间挂载保留 + 诊断（fail-open：宁多挂不错挂——legacyfix 区间挂载幂等）。
+ * **单版本钉条目（appliesFrom === appliesTo，如 infdev-windowfix 受害集两条）= 精确匹配语义**：
+ * 判定 id 或原始 id 与边界严格相等才命中——fail-open 局与边界不在清单序两路都漏不进。
+ * 教训（2026-12-12 实机）：本地登记件 in-20100218-0011（清单只有 -0016）与 1.7.10 均不在清单序，
+ * fail-open 把两条钉条目同时塞进 indev 的 -javaagent（F3 javaagents 双行实证）。
  */
 export function filterAgentMounts(
   mounts: AgentMount[],
@@ -130,14 +134,19 @@ export function filterAgentMounts(
   onDiagnostic?: (message: string) => void,
 ): AgentMount[] {
   if (mounts.length === 0) return [];
+  const pinned = (mount: AgentMount): boolean =>
+    mount.appliesFrom !== undefined && mount.appliesFrom === mount.appliesTo;
+  const pinnedHit = (mount: AgentMount): boolean =>
+    pinned(mount) && (id === mount.appliesFrom || baseVersion === mount.appliesFrom);
   const judgedId = versionOrder.includes(id) ? id : baseVersion;
   const idxCur = judgedId === undefined ? -1 : versionOrder.indexOf(judgedId);
   if (idxCur < 0) {
-    onDiagnostic?.(`agentMount 区间判定失败：${id}（base-version：${baseVersion ?? '无'}）不在版本序中，全部挂载保留`);
-    return mounts;
+    onDiagnostic?.(`agentMount 区间判定失败：${id}（base-version：${baseVersion ?? '无'}）不在版本序中，区间挂载保留（单版本钉条目需精确匹配）`);
+    return mounts.filter((mount) => !pinned(mount) || pinnedHit(mount));
   }
   const last = versionOrder.length - 1;
   return mounts.filter((mount) => {
+    if (pinned(mount)) return pinnedHit(mount);
     const from = mount.appliesFrom ? indexOfOr(versionOrder, mount.appliesFrom, 0) : 0;
     const to = mount.appliesTo ? indexOfOr(versionOrder, mount.appliesTo, last) : last;
     return idxCur >= from && idxCur <= to;

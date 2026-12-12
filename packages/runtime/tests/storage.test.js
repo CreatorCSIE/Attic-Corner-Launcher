@@ -428,32 +428,41 @@ test('intelFix/forceUpdate：档案回环 + 视图透传 + win32 门控注入/�
 test('windowFix：档案回环 + 视图透传 + 缺键缺省开（windowfix 挂载在场）/关 = 只滤 windowfix（legacyfix 不动）', async (t) => {
   const root = tempRoot(t);
   ensureLayout(root);
-  fs.writeFileSync(path.join(jsonsDir(root), 'b1.7.3.info'), 'launch-method=indev\n');
+  // 钉版目标 = inf-20100627（单版本钉条目精确匹配语义，2026-12-12 修订：
+  // 非受害版 b1.7.3 不再经 fail-open 收到 windowfix，见下方跨版本负例）。
+  fs.writeFileSync(path.join(jsonsDir(root), 'inf-20100627.info'), 'launch-method=indev\n');
   const rt = new AtticRuntime({ rootDir: root, platform: 'win32', fetchImpl: () => Promise.reject(new Error('offline')) });
   rt.addAccount('Tester');
   const java = 'C:\\Java\\jdk1.8\\bin\\java.exe';
 
   // 缺键 = 缺省开：新建实例无 windowFix 键 → windowfix javaagent 挂载在场（尾注入于 legacyfix 之后）
-  const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
+  const cfgDef = await rt.dryRunLaunch({ versionId: 'inf-20100627', instanceId: 'wfix', javaPath: java });
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
   const lfIdx = cfgDef.jvmArgs.findIndex((a) => a.startsWith('-javaagent:') && a.includes('legacyfix-26.12-attic.4.jar'));
   assert.ok(wfIdx >= 0 && lfIdx >= 0 && wfIdx > lfIdx, '缺省开：windowfix 尾注入');
+  assert.equal(cfgDef.jvmArgs.filter((a) => a.includes('windowfix/infdev-windowfix')).length, 1, '钉条目只命中一条（无双注入）');
+
+  // 跨版本负例：非受害版（不在清单序的本地件形态）fail-open 也漏不进单版本钉条目
+  fs.writeFileSync(path.join(jsonsDir(root), 'b1.7.3.info'), 'launch-method=indev\n');
+  const cfgOther = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix2', javaPath: java });
+  assert.ok(!cfgOther.jvmArgs.some((a) => a.includes('infdev-windowfix')), 'b1.7.3 不得挂 windowfix');
+  assert.ok(cfgOther.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.4.jar')), 'b1.7.3 legacyfix 照常（fail-open 保留区间挂载）');
 
   // 显式关：视图 → 档案 → 上下文链路上只滤 windowfix，legacyfix 挂载不受影响
-  rt.saveInstance({ name: 'wfix', version: 'b1.7.3', windowFix: false });
+  rt.saveInstance({ name: 'wfix', version: 'inf-20100627', windowFix: false });
   const view = rt.listInstances().find((i) => i.name === 'wfix');
   assert.equal(view.windowFix, false);
   assert.equal(loadInstance(root, 'wfix').windowFix, false, 'windowFix 应落档案键');
-  const cfgOff = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'wfix', javaPath: java });
+  const cfgOff = await rt.dryRunLaunch({ versionId: 'inf-20100627', instanceId: 'wfix', javaPath: java });
   assert.ok(!cfgOff.jvmArgs.some((a) => a.includes('infdev-windowfix')));
   assert.ok(!cfgOff.agentMount.some((m) => m.quirk === 'infdev-windowfix'));
   assert.ok(cfgOff.jvmArgs.some((a) => a.includes('legacyfix-26.12-attic.4.jar')), '关不影响 legacyfix');
 
   // 只关 windowFix 不写 intelFix：缺键回落视图（UI 按缺省开展示）
-  rt.saveInstance({ name: 'wfix2', version: 'b1.7.3', windowFix: false });
-  const v2 = rt.listInstances().find((i) => i.name === 'wfix2');
-  assert.equal(v2.windowFix, false);
-  assert.equal(v2.intelFix, undefined);
+  rt.saveInstance({ name: 'wfix3', version: 'inf-20100627', windowFix: false });
+  const v3 = rt.listInstances().find((i) => i.name === 'wfix3');
+  assert.equal(v3.windowFix, false);
+  assert.equal(v3.intelFix, undefined);
 });
 
 test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/en 关）；语言 = 手动覆盖 > 界面映射，皆缺席 = 门控不挂载', async (t) => {

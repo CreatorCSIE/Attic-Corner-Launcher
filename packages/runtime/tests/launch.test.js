@@ -42,6 +42,27 @@ test('区间过滤：判定失败 fail-open + 诊断', () => {
   assert.equal(diagnostics.length, 1);
 });
 
+test('单版本钉条目：fail-open 局漏不进（indev 本地登记件实证 2026-12-12）', () => {
+  // in-20100218-0011 不在清单序（清单只有 -0016）→ 旧 fail-open 把两条 windowfix 钉条目同时塞入。
+  const kept = filterAgentMounts(DEFAULT_AGENT_MOUNTS, 'in-20100218-0011', []);
+  assert.deepEqual(kept.filter((m) => m.quirk === INFDEV_WINDOWFIX_QUIRK), []);
+  assert.ok(kept.some((m) => m.quirk === 'legacyfix'));
+});
+
+test('单版本钉条目：id 精确相等才命中，且只命中一条', () => {
+  const order = DEFAULT_AGENT_MOUNTS.length ? ['inf-20100627', 'inf-20100629'] : [];
+  const kept = filterAgentMounts(DEFAULT_AGENT_MOUNTS, 'inf-20100627', order);
+  const wf = kept.filter((m) => m.quirk === INFDEV_WINDOWFIX_QUIRK);
+  assert.equal(wf.length, 1);
+  assert.equal(wf[0].appliesFrom, 'inf-20100627');
+});
+
+test('单版本钉条目：判定 id 在序中但边界不在（清单过期）也不回退全区间', () => {
+  const mounts = [{ form: 'javaagent', path: 'windowfix/w.jar', appliesFrom: 'inf-20100627', appliesTo: 'inf-20100627' }];
+  const kept = filterAgentMounts(mounts, 'b1.7.3', ['b1.7.3', '1.5.2']);
+  assert.deepEqual(kept, []);
+});
+
 test('未知占位符原样保留', () => {
   const versionJson = {
     id: 'b1.0',

@@ -7,7 +7,7 @@
  * `<root>/legacyfix/legacyfix-<版本>.jar`（数据供给面从 fork GitHub Release 下载，path 相对数据根）。
  * 文件名钉版 = 显式升级通道：旧版构件名不同 → `ensureLegacyfix` 的「存在即复用」自然失配
  * 重下新版；且与 Release asset 名精确同名，命中构件匹配主支（非 legacyfix* 前缀兜底）。
- * 钉版 `26.12-attic.5`（2026-12-12 换代，同 release 挂 fullscreen/gamemodeswitch/quitgame/
+ * 钉版 `26.12-attic.6`（2026-12-12 换代，同 release 挂 fullscreen/gamemodeswitch/quitgame/
  * **skin64** 四枚 addon jar）= fork（CreatorCSIE/legacyfix-attic）构件要点：基 = 上游 26.12
  * （c0.0.15a 非 5565 端口补丁/DemoPatch/Infdev visualizer 重实现全在），attic 增量 =
  * DeAwt setLocation 源码化（启动器层二进制补丁退役）、AddonLoader + `-Dlf.addons=` 外部
@@ -15,7 +15,7 @@
  * c0.24 s3 死链 patch、addon 生命周期两趟修复（pre 趟不再清空 loaded，postAppletInit 型
  * addon 如 gamemodeswitch 自此真正执行——26.10-attic.6 实机证伪的缺陷）。
  * 历史钉版 `26.11-attic.10`（基 = 上游 26.11）各增量见下方分段注记（attic.2→attic.10），
- * 26.12-attic.1 = 基换代 + skin64 addon，attic.2~5 = 增量修复迭代（基 = 上游 26.12 不变，
+ * 26.12-attic.1 = 基换代 + skin64 addon，attic.2~6 = 增量修复迭代（基 = 上游 26.12 不变，
  * 增量语义延续）。
  * attic.2→attic.6 = fullscreen addon 修复迭代（attic.4 退化：仅 `-Dlf.deawt.disable=true`
  * 下有效 = addon×DeAWT 冲突）。
@@ -77,21 +77,21 @@ export const L10N_QUIRK = 'l10n';
 export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
   {
     form: 'javaagent',
-    path: 'legacyfix/legacyfix-26.12-attic.5.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.6.jar',
     appliesFrom: 'c0.0.13a',
     appliesTo: '1.3.2',
     quirk: 'legacyfix',
   },
   {
     form: 'coremod',
-    path: 'legacyfix/legacyfix-26.12-attic.5.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.6.jar',
     appliesFrom: '1.4-pre',
     appliesTo: '1.4.7',
     quirk: 'legacyfix',
   },
   {
     form: 'mod',
-    path: 'legacyfix/legacyfix-26.12-attic.5.jar',
+    path: 'legacyfix/legacyfix-26.12-attic.6.jar',
     appliesFrom: '1.5',
     appliesTo: '1.5.2',
     quirk: 'legacyfix',

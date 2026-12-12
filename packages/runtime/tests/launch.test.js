@@ -489,11 +489,11 @@ test('skin64 双通道：勾选 = -Dlf.addons 路径 + -Dlf.skin64=true 并注�
   const versionJson = {
     id: 'in-20100223',
     mainClass: 'net.minecraft.client.Minecraft',
-    betacraft: { agentMount: [{ form: 'javaagent', path: 'legacyfix/legacyfix-26.12-attic.5.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' }] },
+    betacraft: { agentMount: [{ form: 'javaagent', path: 'legacyfix/legacyfix-26.12-attic.6.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' }] },
   };
   const on = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['skin64'] });
   const addonsArg = on.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
-  assert.ok(addonsArg && addonsArg.includes('/launcher/addons/legacyfix-addon-skin64-26.12-attic.5.jar'), 'jar 路径汇入 -Dlf.addons');
+  assert.ok(addonsArg && addonsArg.includes('/launcher/addons/legacyfix-addon-skin64-26.12-attic.6.jar'), 'jar 路径汇入 -Dlf.addons');
   assert.ok(on.jvmArgs.includes('-Dlf.skin64=true'), '属性腿并注');
   const off = assembleLaunchConfig(versionJson, { ...baseContext(), addons: [] });
   assert.ok(!off.jvmArgs.some((a) => a.startsWith('-Dlf.addons')), '未勾 = 路径不注');
@@ -501,7 +501,7 @@ test('skin64 双通道：勾选 = -Dlf.addons 路径 + -Dlf.skin64=true 并注�
   // 纯 jar 项（fullscreen，prop 空串）行为不变：路径进 -Dlf.addons，不吃属性
   const duo = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['fullscreen', 'skin64'] });
   const both = duo.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
-  assert.ok(both.includes('legacyfix-addon-fullscreen-26.12-attic.5.jar') && both.includes('legacyfix-addon-skin64-26.12-attic.5.jar'), '并集单条逗号分隔');
+  assert.ok(both.includes('legacyfix-addon-fullscreen-26.12-attic.6.jar') && both.includes('legacyfix-addon-skin64-26.12-attic.6.jar'), '并集单条逗号分隔');
   assert.ok(duo.jvmArgs.includes('-Dlf.skin64=true'));
   assert.ok(!duo.jvmArgs.some((a) => /^-Dlf\.fullscreen/.test(a)), 'prop 空串项不产属性');
 });

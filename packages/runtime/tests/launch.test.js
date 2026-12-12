@@ -440,13 +440,13 @@ test('l10n：有码 = 尾注入 lang=<代码>,mode=zh；手写代码直传；非
     betacraft: {
       agentMount: [
         { form: 'javaagent', path: 'legacyfix/lf.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' },
-        { form: 'javaagent', path: 'localization/l10n-agent-0.2.1.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.0.0-rc2-1656', quirk: L10N_QUIRK },
+        { form: 'javaagent', path: 'localization/l10n-agent-0.2.4.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.0.0-rc2-1656', quirk: L10N_QUIRK },
       ],
     },
   };
   // 有码 = 尾注入 lang=<代码>,mode=zh（宿主映射链的产物形态；zh_CN = 简中界面映射值）
   const on = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN' });
-  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.1.jar=lang=zh_CN,mode=zh'), 'zh_CN + mode=zh');
+  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.4.jar=lang=zh_CN,mode=zh'), 'zh_CN + mode=zh');
   const lfIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/legacyfix/'));
   const l10nIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/localization/'));
   assert.ok(l10nIdx > lfIdx, 'l10n 尾注入于 legacyfix 之后');
@@ -460,17 +460,17 @@ test('l10n：有码 = 尾注入 lang=<代码>,mode=zh；手写代码直传；非
   assert.deepEqual(gated.agentMount.map((m) => m.quirk), ['legacyfix']);
 
   const tw = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_TW' });
-  assert.ok(tw.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.1.jar=lang=zh_TW,mode=zh'), '手写代码直传（不勾 = 无 uni 腿）');
+  assert.ok(tw.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.4.jar=lang=zh_TW,mode=zh'), '手写代码直传（不勾 = 无 uni 腿）');
 
   // Unicode 强制腿：勾选 = args 追加 ,uni=force；缺席/关 = 不传（上游按语言自动判）
   const uni = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN', l10nUni: true });
-  assert.ok(uni.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.1.jar=lang=zh_CN,mode=zh,uni=force'), '勾选 = uni=force 追加');
+  assert.ok(uni.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.4.jar=lang=zh_CN,mode=zh,uni=force'), '勾选 = uni=force 追加');
   const uniOff = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN', l10nUni: false });
   assert.ok(!uniOff.jvmArgs.some((a) => a.includes('uni=')), '关 = 不传参走自动判');
 
   const diags = [];
   const bad = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh CN!' }, { onDiagnostic: (m) => diags.push(m) });
-  assert.ok(bad.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.1.jar=lang=zh_CN,mode=zh'), '非法值回落 zh_CN');
+  assert.ok(bad.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.4.jar=lang=zh_CN,mode=zh'), '非法值回落 zh_CN');
   assert.ok(diags.some((m) => m.includes('l10n')), '非法值有诊断');
 
   const off = assembleLaunchConfig(versionJson, { ...baseContext(), l10n: false });
@@ -489,11 +489,11 @@ test('skin64 双通道：勾选 = -Dlf.addons 路径 + -Dlf.skin64=true 并注�
   const versionJson = {
     id: 'in-20100223',
     mainClass: 'net.minecraft.client.Minecraft',
-    betacraft: { agentMount: [{ form: 'javaagent', path: 'legacyfix/legacyfix-26.12-attic.4.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' }] },
+    betacraft: { agentMount: [{ form: 'javaagent', path: 'legacyfix/legacyfix-26.12-attic.5.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' }] },
   };
   const on = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['skin64'] });
   const addonsArg = on.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
-  assert.ok(addonsArg && addonsArg.includes('/launcher/addons/legacyfix-addon-skin64-26.12-attic.4.jar'), 'jar 路径汇入 -Dlf.addons');
+  assert.ok(addonsArg && addonsArg.includes('/launcher/addons/legacyfix-addon-skin64-26.12-attic.5.jar'), 'jar 路径汇入 -Dlf.addons');
   assert.ok(on.jvmArgs.includes('-Dlf.skin64=true'), '属性腿并注');
   const off = assembleLaunchConfig(versionJson, { ...baseContext(), addons: [] });
   assert.ok(!off.jvmArgs.some((a) => a.startsWith('-Dlf.addons')), '未勾 = 路径不注');
@@ -501,7 +501,7 @@ test('skin64 双通道：勾选 = -Dlf.addons 路径 + -Dlf.skin64=true 并注�
   // 纯 jar 项（fullscreen，prop 空串）行为不变：路径进 -Dlf.addons，不吃属性
   const duo = assembleLaunchConfig(versionJson, { ...baseContext(), addons: ['fullscreen', 'skin64'] });
   const both = duo.jvmArgs.find((a) => a.startsWith('-Dlf.addons='));
-  assert.ok(both.includes('legacyfix-addon-fullscreen-26.12-attic.4.jar') && both.includes('legacyfix-addon-skin64-26.12-attic.4.jar'), '并集单条逗号分隔');
+  assert.ok(both.includes('legacyfix-addon-fullscreen-26.12-attic.5.jar') && both.includes('legacyfix-addon-skin64-26.12-attic.5.jar'), '并集单条逗号分隔');
   assert.ok(duo.jvmArgs.includes('-Dlf.skin64=true'));
   assert.ok(!duo.jvmArgs.some((a) => /^-Dlf\.fullscreen/.test(a)), 'prop 空串项不产属性');
 });

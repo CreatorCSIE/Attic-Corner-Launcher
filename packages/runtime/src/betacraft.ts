@@ -224,6 +224,16 @@ const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: 
     agent: { sha256: '1177d937d0b6afd215487bd7064168b02d00aa8a73832cf49c4436c5c6cb96cc', size: 1028681 },
     asm: null,
   },
+  // v0.2.3（2026-12-12 改钉）：仍 fat jar 单构件（0.2.2 不在钉版面）。
+  '0.2.3': {
+    agent: { sha256: '38a340eeb144cecebd06daed573115a60f1f5c37d0be8ba4e6a08acc029e7133', size: 1275134 },
+    asm: null,
+  },
+  // v0.2.4（2026-12-12 同日再钉）：单构件形态不变。
+  '0.2.4': {
+    agent: { sha256: '274ffea8ec30c449f48ba3f910fbb44e1c07c960f8212427c31ed98dc1a3f795', size: 1275146 },
+    asm: null,
+  },
 };
 
 /** 流式读文件算哈希（sha1 校验 jar 用）。 */

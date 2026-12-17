@@ -39,7 +39,8 @@ Betacraft 版本 API              legacyfix javaagent
 - **v1 语义实例系统**：`gameDir` 按实例（而非版本）派生，切版本存档不变；实例级 JVM 参数 / 窗口尺寸（默认 854×480）覆盖全局；首启自动创建 `default instance`。
 - **启动管线可观测**：参数组序契约化拼装，干跑通道返回完整 LaunchConfig；独立控制台窗逐行日志 + 崩溃自动分类（11 专类：内存不足 / GL 初始化 / LWJGL 原生库 / 链接失败 / Java 缺失 / 空指针 / TimSort / 数组越界 / 状态冲突 / 栈溢出 / 未知）——崩溃弹窗展示死因堆栈全文，已知版本缺陷（如 TimSort 比较器契约、Indev Huge 建世越界、Classic 生存测试死亡屏）附解决方案提示；正常退出码 0 也识别崩溃签名，非致命线程噪音不误报；Applet 版本附 Windows 窗口看门狗，关窗即回收空转进程。
 - **社区服务器列表（Betacraft Server List）**：服务器列表页（v1 WebsitePanel 语义），按协议区间筛选兼容版本；进服前置双轨 mod 匹配（官方轨 + Mods 仓库轨，含远端 `getmods.jsp` 仓库全名三级匹配），确认进服时命中项自动入库。
-- **账户与数据**：离线账户（确定性 UUID，MC 离线格式）+ Microsoft 账户登录（设备码流程，v0.0.9 起；支持 online-mode 正版服进服，令牌 DPAPI 加密落盘）；设置与实例以 Java `.properties` 落盘；自定义版本 jar 导入与版本 JSON 编辑；数据根三平台解析 + portable 模式 + 可迁移老 `.betacraft`。
+- **账户与数据**：离线账户（确定性 UUID，MC 离线格式）+ Microsoft 账户登录（设备码流程，v0.0.9 起；启动器自有 App ID 已过微软审核并换绑，v0.1.0 起正式可用；支持 online-mode 正版服进服，令牌 DPAPI 加密落盘）；设置与实例以 Java `.properties` 落盘；自定义版本 jar 导入与版本 JSON 编辑；数据根三平台解析 + portable 模式 + 可迁移老 `.betacraft`。
+- **内容特性（v0.1.0 起）**：**老版本中文本地化**——LegacyMCLocalization 运行期 agent（钉版 `v0.2.7`）把 Classic → Beta/RC 的游戏内文案翻译为中文，零修改游戏文件、未命中保持英文，默认跟随界面语言（中文开 / English 关），实例页折页可手动覆盖语言代码（如 `zh_TW`）与强制 Unicode 字形；**64×64 皮肤**（skin64，Classic ~ Beta，默认关）；**Infdev 窗口修复**（inf-20100627 / inf-20100629，默认开）——均为实例级开关，可随时关闭恢复原状。
 
 ### 架构（三壳共享核心：Tauri 主发布 + Electron 可选形态 + Win7 兜底）
 
@@ -51,7 +52,7 @@ Betacraft 版本 API              legacyfix javaagent
 ### 分发（Phase 5，已投产）
 
 - **Windows Inno Setup 安装包**：三种发行形态共用一份 `installer/attic.iss`（flavor = main/electron/legacy 参数化，Inno 6.7.3 版本钉，简体中文 isl 已 vendor）；`[Code]` 层双闸 guard（主壳/Electron 壳 Win10+ / 兜底壳 Win7 SP1+、x64 载荷 IsWin64 防错装）；纯用户级安装（`PrivilegesRequired=lowest`，装 `%LOCALAPPDATA%\Programs`）；AppId 分轨可同机共存。2026-10-24 拍板 NSIS → Inno（NSIS 默认观感老旧 + builder 模板宏层崩溃史，崩溃戒律归档于 attic.iss 头注）。
-- **自动更新**：Tauri updater minisign 签名密钥已生成、release CI 全平台矩阵就绪（Windows Inno x64/arm64 + Electron 壳 x64、macOS DMG arm64、Linux deb+AppImage x86_64、兜底 legacy x64/ia32）；updater 产物 = ISCC 输出 + CI `tauri signer sign` 手动签名，升级体验 = 应用内下载 + 可见 Inno 向导（portable 形态为双击脚本换体）；兜底线按设计不随自动更新。**nightly 测试通道已投产**（`0.1.0-nightly.*`，main 每推自动产出、保留最近 14 枚）：设置页「提前体验测试版」开关 opt-in——开 = 检查更新同时匹配 nightly 与正式版（nightly 构件默认开，关 = 回正式版通道）；Windows 下点「更新」即应用内自动下载 → 校验 → 换体重启，其余平台指路 Releases 页。updater 插件的静默清单（latest.json）恒仅 stable，nightly 只走通知面。Linux 首发 Debian 系（arch/redhat 按需），linux arm64 不分发（LWJGL2 无 arm64 原生库，见 FAQ）。
+- **自动更新**：Tauri updater minisign 签名密钥已生成、release CI 全平台矩阵就绪（Windows Inno x64/arm64 + Electron 壳 x64、macOS DMG arm64、Linux deb+AppImage x86_64、兜底 legacy x64/ia32）；updater 产物 = ISCC 输出 + CI `tauri signer sign` 手动签名。**静默自动更新自 v0.1.0 正式版起开放**（0.0.x 试装轨用户需手动覆盖安装一次，此后全自动）：Windows 下点「更新」即应用内自动下载 → 校验 → 换体重启（portable 形态为脚本换体），其余平台指路 Releases 页；兜底线按设计不随自动更新。**nightly 测试通道**（`0.1.0-nightly.*`，2026-11-07 ~ 12-17 在产）已随 v0.1.0 转正**冻结**（workflow disabled，后续发布均为 0.1.x；`attic.nightlyBase` 已续抬至 0.2.0，解冻即续新轨）：设置页「提前体验测试版」开关保留——开 = 检查更新同时匹配 nightly 与正式版（nightly 构件默认开，关 = 回正式版通道）。updater 插件的静默清单（latest.json）恒仅 stable，nightly 只走通知面。Linux 首发 Debian 系（arch/redhat 按需），linux arm64 不分发（LWJGL2 无 arm64 原生库，见 FAQ）。
 
 ### 血统
 
@@ -66,8 +67,8 @@ Betacraft 版本 API              legacyfix javaagent
 | Phase 0–2 | 脚手架 / IPC 契约 / TS 运行时 | ✅ 完成 |
 | Phase 3 | UI v0 + 设置页重写 + Mods/自定义版本 | ✅ 完成 |
 | Phase 4 | Tauri 壳 + sidecar + Electron 22 兜底壳 | ✅ 完成：真窗端到端全通（窗控/拖拽/图标/视觉收口、契约双绿），桌面手动验收通过——真窗点 Play MC 可正常启动（2026-10-24） |
-| Phase 5 | Inno Setup 安装包分发 + release CI + updater | ✅ 主通道在产：v0.0.1~v0.0.13 连续发布 + 0.1.0 nightly 测试通道在产（「提前体验测试版」开关 opt-in），全平台矩阵（Tauri/Electron/兜底 + mac arm64 + Linux deb/AppImage）+ portable + updater 签名在产；文档面已收口（Linux 已知问题清单 = FAQ Q7.5、macOS「右键打开」教程 = Q5.6） |
-| Phase 6 | addons、MC 工具接入、Java 深搜（deepScan）、Discord RPC 等 | 📋 愿望池（不承诺时间）；addons 的 fork 路线已落地（`legacyfix-attic` 供给 + 本仓接线完成，实机回归矩阵进行中）；工具接入两通路已定案并补**本地化定档**（工具实现语言 Java → 启动器自身栈、现有工具 UI 全弃改启动器内重建，自 0.2.0-nightly 起开工）；Java 深搜方案已归档（配方与契约成本细则见 plan.md） |
+| Phase 5 | Inno Setup 安装包分发 + release CI + updater | ✅ 主通道在产：v0.0.1~v0.0.13 连续试装发布 + **v0.1.0 首个正式版**（2026-12-17，静默自动更新自此开放；nightly 测试轨完成使命后冻结，「提前体验测试版」开关保留），全平台矩阵（Tauri/Electron/兜底 + mac arm64 + Linux deb/AppImage）+ portable + updater 签名在产；文档面已收口（Linux 已知问题清单 = FAQ Q7.5、macOS「右键打开」教程 = Q5.6） |
+| Phase 6 | addons、MC 工具接入、Java 深搜（deepScan）、Discord RPC 等 | 📋 愿望池（不承诺时间）；addons 的 fork 路线已落地（`legacyfix-attic` 供给 + 本仓接线完成，实机回归矩阵进行中）；工具接入两通路已定案并补**本地化定档**（工具实现语言 Java → 启动器自身栈、现有工具 UI 全弃改启动器内重建，自 0.2.x 起开工——nightly 冻结，开工构件形态届时再定）；Java 深搜方案已归档（配方与契约成本细则见 plan.md） |
 
 ---
 
@@ -187,7 +188,7 @@ https://nightly.link/CreatorCSIE/Attic-Corner-Launcher/workflows/release/main/<�
 
 ### Q2：需要注册账号吗？没有 Microsoft 账户能玩吗？
 
-能。离线账户可启动游戏（本地单人/存档，按用户名确定性生成 MC 格式 UUID）。要进入要求 online-mode 验证的社区服务器，请使用 Microsoft 账户登录（v0.0.9 起，设备码流程、无需内嵌浏览器）；正版账户的皮肤头像自动获取。
+能。离线账户可启动游戏（本地单人/存档，按用户名确定性生成 MC 格式 UUID）。要进入要求 online-mode 验证的社区服务器，请使用 Microsoft 账户登录（v0.0.9 起，设备码流程、无需内嵌浏览器；启动器自有 App ID 已过微软审核，v0.1.0 起正式可用）；正版账户的皮肤头像自动获取。
 
 ### Q3：游戏 jar 在仓库里吗？
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "attic": {
-    "nightlyBase": "0.1.0"
+    "nightlyBase": "0.2.0"
   },
   "packageManager": "pnpm@10.34.5",
   "scripts": {

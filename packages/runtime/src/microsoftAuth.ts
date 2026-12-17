@@ -20,13 +20,14 @@ import type { FetchImpl } from './betacraft';
 
 /**
  * 缺省 CLIENT_ID = **自有 AppID**（Azure 应用注册「Attic Corner Launcher」，个人账户租户 +
- * 公共客户端流；已提交 aka.ms/mce-reviewappid 审批，**待批中**，周审节奏）。
+ * 公共客户端流；2026-12-17 换绑 `05d6125d-…`——去敏申报提交后 Mojang 侧不再回应旧 AppID
+ * `2499cf90-…` 的认证结果，新 id 昨日通过注册审核，**mce-reviewappid 审批状态待确认**）。
  * **换绑后果**：Azure 的 refresh token 绑定发行时的 client_id，旧通道下发的存量账户在新
  * 缺省下刷新必被拒 → 需重新登录一次（离线账户无感；settings.microsoftClientId 覆盖键
  * 优先级不变）。生效值 = settings.microsoftClientId || DEFAULT_MS_CLIENT_ID。
- * 审批落地前 MS 登录在 device code 之后的 XSTS 段报 403（allowlist 未含本 id）。
+ * 审批未落地时 MS 登录在 device code 之后的 XSTS 段报 403（allowlist 未含本 id）。
  */
-export const DEFAULT_MS_CLIENT_ID = '2499cf90-0f00-4bc7-b3b4-26a3a843dce0';
+export const DEFAULT_MS_CLIENT_ID = '05d6125d-1a73-4934-b362-e2911753854a';
 
 /** 端点白名单（五域；msFetch 硬闸，域外直接 internal）。 */
 export const MS_HOST_WHITELIST: ReadonlySet<string> = new Set([

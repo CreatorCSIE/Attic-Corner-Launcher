@@ -98,6 +98,23 @@ test('规则命中优先于 Stopping! 堆栈感知', () => {
   assert.equal(crash.category, 'out-of-memory');
 });
 
+test('C 方案：规则线只在死因区域生效——日志深处的非致命杂散行 + 良性非 0 退出 = unknown；同线落尾窗仍归类', () => {
+  // 长会话：被 catch 的链接尝试在日志中段打 UnsatisfiedLink 行，其后 8+ 行正常日志收尾
+  const deep = [
+    'java.lang.UnsatisfiedLinkError: no X in java.library.path',
+    ...Array.from({ length: 12 }, (_, i) => `[12:00:${i + 10}] [LF/INFO] chatter ${i}`),
+  ].join('\n');
+  const stray = classifyCrash(deep, 1);
+  assert.equal(stray.category, 'unknown', '深处杂散行不升格死因');
+  assert.equal(stray.headline, 'exit code 1');
+  // 同一条线落在尾窗（末 8 行内）→ 真死因现场，照常归类
+  const tail = [
+    ...Array.from({ length: 12 }, (_, i) => `[12:00:${i}] [LF/INFO] chatter ${i}`),
+    'java.lang.UnsatisfiedLinkError: no X in java.library.path',
+  ].join('\n');
+  assert.equal(classifyCrash(tail, 1).category, 'unsatisfied-link', '尾窗内命中不变');
+});
+
 test('退出码 0 但 Stopping! 紧邻堆栈块（applet 层 shutdown 后关窗）→ 仍报崩溃', () => {
   const out = [
     'Exception in thread "Applet main loop" java.lang.RuntimeException: shutdown after error',

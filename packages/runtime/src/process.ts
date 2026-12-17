@@ -232,6 +232,19 @@ function findStackSignature(lines: string[]): StackSignature | null {
   return findTrailingStack(lastStopping >= 0 ? lines.slice(lastStopping + 1) : lines);
 }
 
+/** 规则线死因区域（0.1.1 C 方案）：日志深处的杂散行不再升格死因——非致命恢复路径
+ *  （被 catch 的渲染/链接尝试）也会打 UnsatisfiedLink/lwjgl native 字样，全文逐行扫
+ *  等于给良性非 0 退出配一台「搬升降机」。区域 = 最后一个 Stopping! 的紧邻堆栈窗
+ *  （含其后全部收尾行，与签名腿①同区）；无 Stopping! 取末 STACK_GAP_TOLERANCE 行
+ *  （与尾块签名腿②同窗）。启动即败场景（gl-init/lwjgl-native/java-missing）日志
+ *  本就短，天然落在窗内。 */
+function ruleScanRegion(lines: string[]): string[] {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (STOPPING_LINE.test(lines[i]!)) return lines.slice(Math.max(0, i - STACK_GAP_TOLERANCE));
+  }
+  return lines.slice(Math.max(0, lines.length - STACK_GAP_TOLERANCE));
+}
+
 export function classifyCrash(output: string, code: number | null, signal?: string | null): CrashSummary | null {
   const lines = splitLines(output);
   const signature = findStackSignature(lines);
@@ -240,7 +253,7 @@ export function classifyCrash(output: string, code: number | null, signal?: stri
   // 正常退出日志里的陈旧 OOM/ENOENT 行会误报，0 码只认堆栈签名。
   if (code === 0) return signature ? signatureCrash(signature) : null;
   for (const rule of CRASH_RULES) {
-    const hit = lines.find((line) => rule.pattern.test(line));
+    const hit = ruleScanRegion(lines).find((line) => rule.pattern.test(line));
     if (hit) return { category: rule.category, headline: hit.trim() };
   }
   if (signature) return signatureCrash(signature);

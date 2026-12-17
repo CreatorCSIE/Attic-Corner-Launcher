@@ -477,7 +477,7 @@ test('l10n：档案回环 + 视图透传 + 缺键 = 语言挂钩缺省（zh 开/
 
   // 缺键 = 缺省开：l10n 挂载尾注入（windowfix 之后），args 缺省 zh_CN
   const cfgDef = await rt.dryRunLaunch({ versionId: 'b1.7.3', instanceId: 'ln1', javaPath: java });
-  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.2.5.jar'));
+  const l10nArg = cfgDef.jvmArgs.find((a) => a.includes('localization/l10n-agent-0.2.7.jar'));
   assert.ok(l10nArg && l10nArg.endsWith('=lang=zh_CN,mode=zh'), '缺省开：lang=zh_CN,mode=zh');
   const wfIdx = cfgDef.jvmArgs.findIndex((a) => a.includes('windowfix/infdev-windowfix-0.0.13.jar'));
   assert.ok(cfgDef.jvmArgs.indexOf(l10nArg) > wfIdx, 'l10n 排 windowfix 之后（表尾注入）');

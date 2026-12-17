@@ -42,7 +42,7 @@
  * （挂载未钉 + 门控不中）。0.0.13 = 案结版（§3o 实机全绿）：jar 397156B，
  * sha256 25ef556b05a6122ba2910db0f100359d917c0ef36bc3a19926f522d892b48015，
  * 落 `<root>/windowfix/`（ensureInfdevWindowfix 直链下载，钉版指纹表见 betacraft.ts）。
- * LegacyMCLocalization（独立 javaagent 仓 CreatorCSIE/LegacyMCLocalization，钉版 v0.2.5 =
+ * LegacyMCLocalization（独立 javaagent 仓 CreatorCSIE/LegacyMCLocalization，钉版 v0.2.7 =
  * **fat jar 单构件**（ASM 内嵌，双构件时代 ≤0.1.2 的 asm-9.7.jar 外部件退役，本地残留
  * 由落位链清扫）；v0.1.1 = 字形层取证遥测收进 diag=on 默认静默，修 v0.1.0 游戏日志泄漏调试行）=
  * 远古带（Classic→Beta + 1.0.0-rc）运行期中文本地化 agent——只翻 MC 组件文案（ASM 形状分析
@@ -114,7 +114,7 @@ export const DEFAULT_AGENT_MOUNTS: AgentMount[] = [
   // LegacyMCLocalization 表尾条目：args 由拼装器按实例 l10nLang 注入（lang=<代码>,mode=zh，见 launch.ts）。
   {
     form: 'javaagent',
-    path: 'localization/l10n-agent-0.2.5.jar',
+    path: 'localization/l10n-agent-0.2.7.jar',
     appliesFrom: 'c0.0.13a',
     appliesTo: '1.0.0-rc2-1656',
     quirk: L10N_QUIRK,

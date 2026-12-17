@@ -714,22 +714,29 @@ async function onConfirmRemove(): Promise<void> {
             </label>
           </div>
           <div v-if="l10nLangOpen" class="fold-body">
-            <label class="label" for="inst-l10n-lang">{{ t('instance.l10n.langLabel') }}</label>
-            <input
-              id="inst-l10n-lang"
-              v-model="l10nLang"
-              class="input mono"
-              type="text"
-              maxlength="16"
-              :placeholder="t('instance.l10n.langPlaceholder')"
-              :disabled="!hasBridge"
-            />
-            <p class="addon-desc">{{ t('instance.l10n.langHint') }}</p>
-            <label class="addon-check" for="inst-l10n-uni">
-              <input id="inst-l10n-uni" v-model="l10nUni" type="checkbox" :disabled="!hasBridge" />
-              {{ t('instance.l10n.uniLabel') }}
-            </label>
-            <p class="addon-desc">{{ t('instance.l10n.uniHint') }}</p>
+            <div class="fold-field">
+              <label class="addon-name" for="inst-l10n-lang">{{ t('instance.l10n.langLabel') }}</label>
+              <input
+                id="inst-l10n-lang"
+                v-model="l10nLang"
+                class="input mono"
+                type="text"
+                maxlength="16"
+                :placeholder="t('instance.l10n.langPlaceholder')"
+                :disabled="!hasBridge"
+              />
+              <p class="addon-desc">{{ t('instance.l10n.langHint') }}</p>
+            </div>
+            <div class="fold-switch-row">
+              <div class="addon-info">
+                <label class="addon-name" for="inst-l10n-uni">{{ t('instance.l10n.uniLabel') }}</label>
+                <p class="addon-desc">{{ t('instance.l10n.uniHint') }}</p>
+              </div>
+              <label class="switch">
+                <input id="inst-l10n-uni" v-model="l10nUni" type="checkbox" :disabled="!hasBridge" />
+                <span class="track" />
+              </label>
+            </div>
           </div>
         </section>
       </div>
@@ -1252,32 +1259,39 @@ async function onConfirmRemove(): Promise<void> {
 .addon-fold-row .fold-caret.open svg {
   transform: rotate(90deg);
 }
+/* 折页内容整体缩进 + 统一纵向节奏：两组控件同为从属细节，不引入标题级视觉重量 */
 .fold-body {
-  padding: var(--space-3) 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--border);
+}
+.fold-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 .fold-body .input {
   max-width: 240px;
 }
-/* 折页内勾选项（l10n Unicode 强制腿）：label + 原生 checkbox 行 */
-.addon-check {
+/* 折页内开关行（l10n Unicode 强制腿）：分隔线划出独立小节，粗体名 + 右置 switch 同卡内 addon 行配方 */
+.fold-switch-row {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--text);
-  cursor: pointer;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
-.addon-check input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--accent);
-  cursor: pointer;
+.fold-switch-row .addon-info {
+  flex: 1;
+  min-width: 0;
 }
-.addon-check:has(input:disabled) {
-  opacity: 0.5;
-  cursor: default;
+.fold-switch-row .switch {
+  flex: none;
+  margin-top: 2px;
 }
 .addon-row:first-of-type {
   padding-top: 0;

@@ -440,13 +440,13 @@ test('l10n：有码 = 尾注入 lang=<代码>,mode=zh；手写代码直传；非
     betacraft: {
       agentMount: [
         { form: 'javaagent', path: 'legacyfix/lf.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.3.2', quirk: 'legacyfix' },
-        { form: 'javaagent', path: 'localization/l10n-agent-0.2.5.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.0.0-rc2-1656', quirk: L10N_QUIRK },
+        { form: 'javaagent', path: 'localization/l10n-agent-0.2.7.jar', appliesFrom: 'c0.0.13a', appliesTo: '1.0.0-rc2-1656', quirk: L10N_QUIRK },
       ],
     },
   };
   // 有码 = 尾注入 lang=<代码>,mode=zh（宿主映射链的产物形态；zh_CN = 简中界面映射值）
   const on = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN' });
-  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.5.jar=lang=zh_CN,mode=zh'), 'zh_CN + mode=zh');
+  assert.ok(on.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.7.jar=lang=zh_CN,mode=zh'), 'zh_CN + mode=zh');
   const lfIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/legacyfix/'));
   const l10nIdx = on.jvmArgs.findIndex((a) => a.startsWith('-javaagent:/data/localization/'));
   assert.ok(l10nIdx > lfIdx, 'l10n 尾注入于 legacyfix 之后');
@@ -460,17 +460,17 @@ test('l10n：有码 = 尾注入 lang=<代码>,mode=zh；手写代码直传；非
   assert.deepEqual(gated.agentMount.map((m) => m.quirk), ['legacyfix']);
 
   const tw = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_TW' });
-  assert.ok(tw.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.5.jar=lang=zh_TW,mode=zh'), '手写代码直传（不勾 = 无 uni 腿）');
+  assert.ok(tw.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.7.jar=lang=zh_TW,mode=zh'), '手写代码直传（不勾 = 无 uni 腿）');
 
   // Unicode 强制腿：勾选 = args 追加 ,uni=force；缺席/关 = 不传（上游按语言自动判）
   const uni = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN', l10nUni: true });
-  assert.ok(uni.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.5.jar=lang=zh_CN,mode=zh,uni=force'), '勾选 = uni=force 追加');
+  assert.ok(uni.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.7.jar=lang=zh_CN,mode=zh,uni=force'), '勾选 = uni=force 追加');
   const uniOff = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh_CN', l10nUni: false });
   assert.ok(!uniOff.jvmArgs.some((a) => a.includes('uni=')), '关 = 不传参走自动判');
 
   const diags = [];
   const bad = assembleLaunchConfig(versionJson, { ...baseContext(), l10nLang: 'zh CN!' }, { onDiagnostic: (m) => diags.push(m) });
-  assert.ok(bad.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.5.jar=lang=zh_CN,mode=zh'), '非法值回落 zh_CN');
+  assert.ok(bad.jvmArgs.includes('-javaagent:/data/localization/l10n-agent-0.2.7.jar=lang=zh_CN,mode=zh'), '非法值回落 zh_CN');
   assert.ok(diags.some((m) => m.includes('l10n')), '非法值有诊断');
 
   const off = assembleLaunchConfig(versionJson, { ...baseContext(), l10n: false });

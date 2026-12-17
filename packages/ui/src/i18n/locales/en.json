@@ -307,7 +307,7 @@
     "addonList": {
       "skin64": {
         "name": "64x64 Skins",
-        "desc": "Attaches the legacyfix skin64 addon (off by default): renders 64x64 skins natively in Classic/Indev/Infdev clients (left limbs / hat bottom from the lower half), replacing the 64x32 fallback chain. Structure is auto-detected; unknown layouts fall back to the original proxy chain. Requires the legacyfix agent (automatically satisfied in legacy-era versions)."
+        "desc": "Adds 64x64 skin support to legacy Minecraft. Works on Classic ~ Beta only."
       },
       "vsync": {
         "name": "VSync",
@@ -377,13 +377,13 @@
       "desc": "Attaches the infdev-windowfix agent to inf-20100627 / inf-20100629 (on by default): fixes mouse grab, close-window not exiting, broken resize and ESC-menu cursor release. Only those two versions are affected; turning it off restores current behavior (escape hatch)."
     },
     "l10n": {
-      "name": "Legacy Localization",
-      "desc": "Attaches the LegacyMCLocalization agent to Classic–Beta/RC versions: translates in-game component text at runtime without touching game files; untranslated strings stay in English. On by default when the launcher language is Chinese (off for English); override here (off = escape hatch). Coexistence with legacyfix verified.",
+      "name": "Legacy Language Support",
+      "desc": "Brings 1.1+ style multi-language support to legacy versions. Follows the launcher language by default (on for Chinese, off for English); override here (off = original behavior).",
       "langLabel": "Language code",
       "langPlaceholder": "zh_CN",
-      "langHint": "Manual language-code override (e.g. zh_TW). Empty = follow the launcher language (zh-CN→zh_CN, zh-TW→zh_TW; on an English UI the agent stays detached until you enter a code). Strings outside the dictionary stay in English by design.",
+      "langHint": "Set the in-game language manually (e.g. zh_TW). Empty = follow the launcher language; with an English launcher language it stays off until you enter a code. Untranslated strings remain in English.",
       "uniLabel": "Force Unicode glyphs",
-      "uniHint": "When on, every character (ASCII included) renders through the embedded Unifont, removing the mixed native-bitmap / accented-glyph look (mirrors the classic forceUnicodeFont). Off = automatic: Chinese keeps native ASCII by default, non-Chinese languages enable it automatically."
+      "uniHint": "When on, every character (including letters) uses one unified pixel font, so the original bitmap text and translated text no longer look mismatched side by side. Off = automatic: Chinese keeps the original English font by default, other languages unify automatically."
     },
     "forceUpdate": {
       "name": "Force Update",

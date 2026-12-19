@@ -244,6 +244,11 @@ const L10N_PINS: Record<string, { agent: { sha256: string; size: number }; asm: 
     agent: { sha256: '875f72e497ed45e0dda89b8b30d572e21ef36e83aadc497ddf9bd7767aace924', size: 1290797 },
     asm: null,
   },
+  // v0.2.8（2026-12-19 改钉，0.1.1 收口钉）：单构件形态不变。
+  '0.2.8': {
+    agent: { sha256: '06051ad1fb6df410aff7a2afaebdecde46cfb77d7b1b4a56dfdc5b1b70e8720d', size: 1295696 },
+    asm: null,
+  },
 };
 
 /** 流式读文件算哈希（sha1 校验 jar 用）。 */
